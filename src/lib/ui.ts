@@ -43,6 +43,7 @@ const en = {
     wait: "A code was just sent. Please wait half a minute before asking again.",
     many: "Too many codes. Please try again in an hour.",
     send: "Could not send the code. Please try again.",
+    notconfigured: "Sign-in is not set up on this server yet. Please contact the app owner.",
   } as Record<string, string>,
   // assistant
   tap: "Tap and speak",
@@ -114,6 +115,7 @@ const hi: typeof en = {
     wait: "अभी कोड भेजा गया है। कृपया आधा मिनट रुकिए।",
     many: "बहुत ज़्यादा कोड माँगे गए। कृपया एक घंटे बाद कोशिश करें।",
     send: "कोड भेजा नहीं जा सका। कृपया दोबारा कोशिश करें।",
+    notconfigured: "इस सर्वर पर साइन-इन अभी तैयार नहीं है। कृपया ऐप के मालिक से संपर्क करें।",
   },
   tap: "बोलने के लिए दबाइए",
   listening: "सुन रहा हूँ…",

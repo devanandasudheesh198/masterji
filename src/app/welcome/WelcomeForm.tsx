@@ -28,7 +28,7 @@ export function WelcomeForm() {
     document.documentElement.lang = language;
   }, [language]);
 
-  const errText = errorKey ? (t.err[errorKey] ?? errorKey) : "";
+  const errText = errorKey ? (t.err[errorKey] ?? ui("en").err[errorKey] ?? errorKey) : "";
 
   function useMyLocation() {
     if (!navigator.geolocation) return setGpsMsg(t.noGps);

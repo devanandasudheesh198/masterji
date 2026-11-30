@@ -9,6 +9,7 @@ import { COOKIE, profileOrThrow } from "@/lib/session";
 import { LANGS } from "@/lib/i18n";
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_RESEND_MS, OTP_TTL_MS, codeMatches, hashCode, newCode } from "@/lib/otp";
 import { sendCodeBySms, smsMode } from "@/lib/sms";
+import { clientIp, limited } from "@/lib/ratelimit";
 
 export type SetDTO = {
   id: string;
@@ -189,6 +190,11 @@ export async function sendCode(
   const phone = cleanPhone(rawPhone);
   if (phone.length !== 10) return { ok: false, error: "phone" };
   const mode = smsMode();
+  // demo sign-in (code shown on screen) must never run on a real server by accident
+  if (mode === "console" && process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_LOGIN !== "true") {
+    return { ok: false, error: "notconfigured" };
+  }
+  if (limited(`send:${await clientIp()}`, 10, 10 * 60_000)) return { ok: false, error: "many" };
   if (mode === "console" && phone === DEMO_PHONE) return { ok: true, mode, demoCode: DEMO_CODE };
 
   const now = Date.now();
@@ -223,6 +229,7 @@ export async function signIn(input: {
   if (!location) return { error: "location" };
   const code = input.code.replace(/\D/g, "");
   if (code.length !== 6) return { error: "code" };
+  if (limited(`signin:${await clientIp()}`, 20, 10 * 60_000)) return { error: "many" };
 
   if (smsMode() === "console" && phone === DEMO_PHONE) {
     if (code !== DEMO_CODE) return { error: "wrong" };
@@ -242,7 +249,13 @@ export async function signIn(input: {
     update: { name, location, language, lat: input.lat ?? undefined, lng: input.lng ?? undefined },
     create: { phone, name, location, language, lat: input.lat ?? null, lng: input.lng ?? null },
   });
-  (await cookies()).set(COOKIE, me.token, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  (await cookies()).set(COOKIE, me.token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.COOKIE_SECURE === "true", // set on the https site
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
   redirect("/");
 }
 

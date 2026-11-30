@@ -46,6 +46,10 @@ Set `SMS_PROVIDER` in `.env` to `twilio` (also `TWILIO_ACCOUNT_SID`, `TWILIO_AUT
 | `WISPR_API_KEY` | [Wispr Flow](https://api-docs.wisprflow.ai/quickstart.md) does the speech-to-text (approved access only). The key stays on the server. | Browser speech recognition |
 | `ANTHROPIC_API_KEY` | Claude translates replies into Marathi, Tamil, Kannada, Malayalam, Telugu, Bengali, and converts what was said in any language into the keywords the app understands. | Those languages are answered in English; speech is only understood where it has digits or English/Hindi words |
 
+## Deploy
+
+A ready-made Fly.io setup (free `https` URL, database on a disk, Mumbai) is in **[DEPLOY.md](DEPLOY.md)**. A public server needs a real SMS provider; the app refuses demo sign-in there.
+
 ## How a conversation goes
 
 1. Tap the mic and say name, garment and measurements. Mixed languages are fine: *"Anitha ki blouse, shoulder fourteen, waist battis"* (English and Hindi number words are built in).
@@ -73,6 +77,7 @@ Next.js · Prisma · SQLite · plain CSS · Vitest.
 
 ## Known limits (prototype)
 
+- **Demo sign-in is blocked in production** unless `ALLOW_DEMO_LOGIN=true`. API routes and sign-in are rate limited (in memory, one server).
 - **SMS sending is untested against real providers.** The Twilio and MSG91 calls follow their docs but were not run (no accounts). The code check itself (wrong code rejected, right code signs in) was tested in console mode. Sessions are a random cookie kept for a year; there is no "log out everywhere".
 - Built-in number words cover English and Hindi/Marathi up to 60. Other languages rely on digits from the speech engine or on Claude (`ANTHROPIC_API_KEY`).
 - Spoken replies in the six non-Hindi languages come from Claude at run time (needs `ANTHROPIC_API_KEY`) and, like the on-screen text, have not been reviewed by native speakers. Voices for those languages depend on the phone; if there is none, the reply is spoken in English.

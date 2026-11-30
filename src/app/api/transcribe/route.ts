@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { getProfile } from "@/lib/session";
+import { limited } from "@/lib/ratelimit";
 
 // Wispr Flow speech-to-text, called from the server so the API key never reaches the browser.
 // Docs: https://api-docs.wisprflow.ai/rest_api_transcribe.md
 const WISPR_URL = "https://platform-api.wisprflow.ai/api/v1/dash/api";
 
 export async function POST(req: Request) {
-  if (!(await getProfile())) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  const me = await getProfile();
+  if (!me) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+  if (limited(`transcribe:${me.id}`, 30, 60_000)) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   const key = process.env.WISPR_API_KEY;
   if (!key) return NextResponse.json({ error: "Wispr Flow is not set up." }, { status: 501 });
 

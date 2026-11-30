@@ -5,6 +5,9 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: "file:/data/masterji.db"
+      # local try-out only: example customers + demo sign-in. Never set these on a public server.
+      SEED_DEMO: "true"
+      ALLOW_DEMO_LOGIN: "true"
       # optional: set these in your shell or a .env file next to this one
       WISPR_API_KEY: "${WISPR_API_KEY:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
