@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// One person who gets clothes stitched.
+model Customer {
+  id        String           @id @default(cuid())
+  name      String
+  // lower-cased, trimmed name so "ramesh" and "Ramesh " are the same person
+  nameKey   String           @unique
+  createdAt DateTime         @default(now())
+  sets      MeasurementSet[]
+}
+
+// One "page in the notebook": a garment measured on one day.
+model MeasurementSet {
+  id         String        @id @default(cuid())
+  customerId String
+  customer   Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  garment    String
+  fit        String        @default("")
+  transcript String        @default("")
+  createdAt  DateTime      @default(now())
+  items      Measurement[]
+
+  @@index([customerId, createdAt])
+}
+
+// One line on the page: "Chest 38".
+model Measurement {
+  id       String         @id @default(cuid())
+  setId    String
+  set      MeasurementSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  name     String
+  value    Float
+  position Int            @default(0)
+}
