@@ -5,14 +5,14 @@ import { sendCode, signIn } from "../actions";
 import { LANGS } from "@/lib/i18n";
 import { ui } from "@/lib/ui";
 
-export function WelcomeForm() {
+export function WelcomeForm({ google, initialError }: { google: boolean; initialError: string }) {
   const [language, setLanguage] = useState("en");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMsg, setGpsMsg] = useState("");
-  const [errorKey, setErrorKey] = useState("");
+  const [errorKey, setErrorKey] = useState(initialError);
   const [notice, setNotice] = useState("");
   const [demoCode, setDemoCode] = useState("");
   const [step, setStep] = useState<"details" | "code">("details");
@@ -28,7 +28,7 @@ export function WelcomeForm() {
     document.documentElement.lang = language;
   }, [language]);
 
-  const errText = errorKey ? (t.err[errorKey] ?? ui("en").err[errorKey] ?? errorKey) : "";
+  const errText = !errorKey ? "" : errorKey === "googleFail" ? t.googleFail : (t.err[errorKey] ?? ui("en").err[errorKey] ?? errorKey);
 
   function useMyLocation() {
     if (!navigator.geolocation) return setGpsMsg(t.noGps);
@@ -127,6 +127,12 @@ export function WelcomeForm() {
       </div>
       {errText && <div className="error">{errText}</div>}
       <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>{busy ? t.oneMoment : t.sendCode}</button>
+      {google && (
+        <>
+          <div className="muted" style={{ textAlign: "center" }}>— {t.orSignIn} —</div>
+          <a className="btn" href={`/api/auth/google?lang=${language}`}>🔑 {t.googleBtn}</a>
+        </>
+      )}
       <p className="muted small">{t.welcomeNote}</p>
     </form>
   );

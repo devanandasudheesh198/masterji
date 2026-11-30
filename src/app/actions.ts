@@ -184,6 +184,13 @@ const DEMO_PHONE = "9000000000";
 const DEMO_CODE = "123456";
 const IS_PROD = process.env.NODE_ENV === "production";
 // ALLOWED_PHONES="9876543210,9123456789": the guest list for a closed demo on a server
+// MAX_DEMO_USERS=20: besides the list, the first N different phone numbers that sign in are accepted
+const maxDemoUsers = () => Math.max(0, Number(process.env.MAX_DEMO_USERS ?? 0) || 0);
+async function demoAllowed(phone: string): Promise<boolean> {
+  if (allowedPhones().has(phone)) return true;
+  if (await db.profile.findUnique({ where: { phone }, select: { id: true } })) return true; // already signed up
+  return (await db.profile.count()) < maxDemoUsers();
+}
 const allowedPhones = () => new Set((process.env.ALLOWED_PHONES ?? "").split(/[,\s]+/).map(cleanPhone).filter((p) => p.length === 10));
 
 /** Step 1 of sign-in: text a 6 digit code to the phone. */
@@ -196,8 +203,10 @@ export async function sendCode(
   // Closed demo: no SMS provider, so the code is shown on screen. That is only allowed on a
   // server if the owner switched it on AND listed exactly who may sign in.
   if (mode === "console" && IS_PROD) {
-    if (process.env.ALLOW_DEMO_LOGIN !== "true" || allowedPhones().size === 0) return { ok: false, error: "notconfigured" };
-    if (!allowedPhones().has(phone)) return { ok: false, error: "notallowed" };
+    if (process.env.ALLOW_DEMO_LOGIN !== "true" || (allowedPhones().size === 0 && maxDemoUsers() === 0)) {
+      return { ok: false, error: "notconfigured" };
+    }
+    if (!(await demoAllowed(phone))) return { ok: false, error: "notallowed" };
   }
   if (limited(`send:${await clientIp()}`, 10, 10 * 60_000)) return { ok: false, error: "many" };
   if (mode === "console" && !IS_PROD && phone === DEMO_PHONE) return { ok: true, mode, demoCode: DEMO_CODE };
@@ -236,7 +245,7 @@ export async function signIn(input: {
   if (code.length !== 6) return { error: "code" };
   if (limited(`signin:${await clientIp()}`, 20, 10 * 60_000)) return { error: "many" };
 
-  if (smsMode() === "console" && IS_PROD && !allowedPhones().has(phone)) return { error: "notallowed" };
+  if (smsMode() === "console" && IS_PROD && !(await demoAllowed(phone))) return { error: "notallowed" };
   if (smsMode() === "console" && !IS_PROD && phone === DEMO_PHONE) {
     if (code !== DEMO_CODE) return { error: "wrong" };
   } else {

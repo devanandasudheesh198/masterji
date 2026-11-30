@@ -12,8 +12,10 @@ model Profile {
   id        String     @id @default(cuid())
   token     String     @unique @default(cuid()) // lives in the browser cookie
   name      String
-  phone     String     @unique
-  location  String
+  phone     String?    @unique   // set when they signed in with a phone number
+  email     String?    @unique   // set when they signed in with Google
+  googleSub String?    @unique   // Google's permanent id for the account
+  location  String     @default("")
   lat       Float?
   lng       Float?
   language  String     @default("en")

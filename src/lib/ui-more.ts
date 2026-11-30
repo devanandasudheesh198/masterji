@@ -8,6 +8,7 @@ import type { UI } from "./ui";
  */
 export const mr: UI = {
   signOut: "लॉग आउट",
+  googleBtn: "Google ने साइन इन करा", orSignIn: "किंवा", googleFail: "Google साइन-इन झाले नाही. कृपया पुन्हा प्रयत्न करा.",
   settings: "सेटिंग्ज", chooseLanguage: "तुमची भाषा निवडा", yourShop: "तुमचे दुकान", notFound: "ते पेज सापडले नाही.", allCustomers: "सर्व ग्राहक", customers: "ग्राहक", back: "← मागे", backCustomers: "← ग्राहक",
   welcomeTitle: "मास्टरजीमध्ये आपले स्वागत आहे",
   welcomeSub: "तुमच्या दुकानाबद्दल फक्त एकदा सांगा. यानंतर फक्त बोलायचे आहे.",
@@ -40,6 +41,7 @@ export const mr: UI = {
 
 export const ta: UI = {
   signOut: "வெளியேறு",
+  googleBtn: "Google மூலம் உள்நுழைக", orSignIn: "அல்லது", googleFail: "Google உள்நுழைவு வேலை செய்யவில்லை. மீண்டும் முயலுங்கள்.",
   settings: "அமைப்புகள்", chooseLanguage: "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்", yourShop: "உங்கள் கடை", notFound: "அந்தப் பக்கம் கிடைக்கவில்லை.", allCustomers: "அனைத்து வாடிக்கையாளர்கள்", customers: "வாடிக்கையாளர்கள்", back: "← பின்", backCustomers: "← வாடிக்கையாளர்கள்",
   welcomeTitle: "மாஸ்டர்ஜிக்கு வரவேற்கிறோம்",
   welcomeSub: "உங்கள் கடையைப் பற்றி ஒரு முறை மட்டும் சொல்லுங்கள். இனி பேசினால் போதும்.",
@@ -72,6 +74,7 @@ export const ta: UI = {
 
 export const kn: UI = {
   signOut: "ಲಾಗ್ ಔಟ್",
+  googleBtn: "Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ", orSignIn: "ಅಥವಾ", googleFail: "Google ಸೈನ್-ಇನ್ ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", chooseLanguage: "ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆರಿಸಿ", yourShop: "ನಿಮ್ಮ ಅಂಗಡಿ", notFound: "ಆ ಪುಟ ಸಿಗಲಿಲ್ಲ.", allCustomers: "ಎಲ್ಲಾ ಗ್ರಾಹಕರು", customers: "ಗ್ರಾಹಕರು", back: "← ಹಿಂದೆ", backCustomers: "← ಗ್ರಾಹಕರು",
   welcomeTitle: "ಮಾಸ್ಟರ್‌ಜಿಗೆ ಸ್ವಾಗತ",
   welcomeSub: "ನಿಮ್ಮ ಅಂಗಡಿಯ ಬಗ್ಗೆ ಒಮ್ಮೆ ಮಾತ್ರ ಹೇಳಿ. ಇನ್ನು ಮುಂದೆ ಮಾತನಾಡಿದರೆ ಸಾಕು.",
@@ -104,6 +107,7 @@ export const kn: UI = {
 
 export const ml: UI = {
   signOut: "ലോഗ് ഔട്ട്",
+  googleBtn: "Google ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക", orSignIn: "അല്ലെങ്കിൽ", googleFail: "Google സൈൻ-ഇൻ പ്രവർത്തിച്ചില്ല. വീണ്ടും ശ്രമിക്കുക.",
   settings: "ക്രമീകരണങ്ങൾ", chooseLanguage: "നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക", yourShop: "നിങ്ങളുടെ കട", notFound: "ആ പേജ് കണ്ടെത്താനായില്ല.", allCustomers: "എല്ലാ ഉപഭോക്താക്കളും", customers: "ഉപഭോക്താക്കൾ", back: "← പിന്നോട്ട്", backCustomers: "← ഉപഭോക്താക്കൾ",
   welcomeTitle: "മാസ്റ്റർജിയിലേക്ക് സ്വാഗതം",
   welcomeSub: "നിങ്ങളുടെ കടയെക്കുറിച്ച് ഒരു തവണ മാത്രം പറയൂ. ഇനി സംസാരിച്ചാൽ മതി.",
@@ -136,6 +140,7 @@ export const ml: UI = {
 
 export const te: UI = {
   signOut: "లాగ్ అవుట్",
+  googleBtn: "Google తో సైన్ ఇన్ చేయండి", orSignIn: "లేదా", googleFail: "Google సైన్-ఇన్ పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.",
   settings: "సెట్టింగ్‌లు", chooseLanguage: "మీ భాషను ఎంచుకోండి", yourShop: "మీ షాప్", notFound: "ఆ పేజీ దొరకలేదు.", allCustomers: "అందరు కస్టమర్లు", customers: "కస్టమర్లు", back: "← వెనుకకు", backCustomers: "← కస్టమర్లు",
   welcomeTitle: "మాస్టర్‌జీకి స్వాగతం",
   welcomeSub: "మీ షాప్ గురించి ఒక్కసారి చెప్పండి. ఇకపై మాట్లాడితే చాలు.",
@@ -168,6 +173,7 @@ export const te: UI = {
 
 export const bn: UI = {
   signOut: "লগ আউট",
+  googleBtn: "Google দিয়ে সাইন ইন করুন", orSignIn: "অথবা", googleFail: "Google সাইন-ইন কাজ করেনি। অনুগ্রহ করে আবার চেষ্টা করুন।",
   settings: "সেটিংস", chooseLanguage: "আপনার ভাষা বাছুন", yourShop: "আপনার দোকান", notFound: "সেই পাতাটি পাওয়া যায়নি।", allCustomers: "সব গ্রাহক", customers: "গ্রাহক", back: "← পিছনে", backCustomers: "← গ্রাহক",
   welcomeTitle: "মাস্টারজিতে স্বাগতম",
   welcomeSub: "আপনার দোকান সম্পর্কে শুধু একবার বলুন। এরপর শুধু কথা বললেই হবে।",

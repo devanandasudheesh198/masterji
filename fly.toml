@@ -9,6 +9,7 @@ primary_region = "sin"      # Singapore (Mumbai is not offered by Fly)
   PORT = "3000"
   DATABASE_URL = "file:/data/masterji.db"
   COOKIE_SECURE = "true"    # the site is https
+  PUBLIC_URL = "https://masterji.fly.dev"   # where Google sends people back
   # No SEED_DEMO and no ALLOW_DEMO_LOGIN here on purpose: a public server uses real SMS codes.
 
 [mounts]

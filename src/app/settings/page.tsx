@@ -24,8 +24,9 @@ export default async function Settings() {
         <div className="lbl">🏪 {t.yourShop}</div>
         <div className="set" style={{ marginTop: 0 }}>
           <div className="set-garment">{me.name}</div>
-          <div className="muted" style={{ fontSize: 22 }}>📞 {me.phone}</div>
-          <div className="muted" style={{ fontSize: 22 }}>📍 {me.location}</div>
+          {me.phone && <div className="muted" style={{ fontSize: 22 }}>📞 {me.phone}</div>}
+          {me.email && <div className="muted" style={{ fontSize: 22 }}>✉️ {me.email}</div>}
+          {me.location && <div className="muted" style={{ fontSize: 22 }}>📍 {me.location}</div>}
         </div>
       </section>
 

@@ -15,10 +15,28 @@ You get a free `https://<name>.fly.dev` address. The database lives on a Fly dis
 No SMS account yet? You can still put it online for a few trusted people. Only the phone numbers you list can sign in, and the sign-in code is shown on the screen (nothing is texted). Anyone who knows a listed number could get in, so share the URL carefully and move to real SMS before real customers use it.
 
 ```bash
-fly secrets set ALLOW_DEMO_LOGIN=true ALLOWED_PHONES="9876543210,9123456789"
+fly secrets set ALLOW_DEMO_LOGIN=true ALLOWED_PHONES="9876543210,9123456789" MAX_DEMO_USERS=20
 ```
 
+`ALLOWED_PHONES` always get in. `MAX_DEMO_USERS` lets the first N different numbers sign in too (anyone, until the slots are used); a number that already signed up can always come back. Leave it unset for a strict list.
+
 Skip the SMS `fly secrets set` line below in this case.
+
+## Sign in with Google (optional)
+
+Adds a "Sign in with Google" button on the welcome page. Google proves who the person is, so no code is needed. You create the keys once (this part only you can do):
+
+1. Open <https://console.cloud.google.com/apis/credentials> and pick or create a project.
+2. **OAuth consent screen**: choose *External*, fill in the app name (Masterji) and your email, save. While in *Testing* mode only people you add under *Test users* can sign in; click *Publish app* to let anyone.
+3. **Create credentials → OAuth client ID → Web application.**
+   - Authorised redirect URI: `https://masterji.fly.dev/api/auth/google/callback` (add `http://localhost:3000/api/auth/google/callback` for local tests).
+4. Copy the **Client ID** and **Client secret**, then:
+
+```bash
+fly secrets set GOOGLE_CLIENT_ID="...apps.googleusercontent.com" GOOGLE_CLIENT_SECRET="..." -a masterji
+```
+
+The button appears automatically once both are set. People who sign in with Google have no phone number and no town (both optional); an existing shop is matched by the same verified email. On the closed demo, new Google accounts count towards `MAX_DEMO_USERS`.
 
 ## Deploy
 
