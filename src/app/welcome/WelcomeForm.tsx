@@ -21,7 +21,8 @@ export function WelcomeForm() {
   const t = ui(language);
 
   useEffect(() => {
-    if (navigator.language.startsWith("hi")) setLanguage("hi");
+    const guess = LANGS.find((l) => navigator.language.toLowerCase().startsWith(l.code));
+    if (guess) setLanguage(guess.code);
   }, []);
   useEffect(() => {
     document.documentElement.lang = language;

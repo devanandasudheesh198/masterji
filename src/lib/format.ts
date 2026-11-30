@@ -9,7 +9,7 @@ export function formatValue(v: number): string {
 }
 
 export function formatDate(d: Date | string, lang = "en"): string {
-  return new Date(d).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", {
+  return new Date(d).toLocaleDateString(`${lang === "en" ? "en" : lang}-IN-u-nu-latn`, {
     day: "numeric",
     month: "short",
     year: "numeric",

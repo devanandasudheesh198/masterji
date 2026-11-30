@@ -1,3 +1,5 @@
+import { DAYS } from "./names-more";
+
 // "Friday", "kal" (tomorrow), "aaj" (today) ... -> "YYYY-MM-DD" in local time.
 
 const WEEKDAYS: Record<string, number> = {
@@ -39,13 +41,14 @@ export function parseDay(text: string, now = new Date()): string | null {
   return null;
 }
 
-export function dayName(iso: string, lang: "en" | "hi", now = new Date()): string {
+export function dayName(iso: string, lang: string, now = new Date()): string {
   const [y, m, d] = iso.split("-").map(Number);
   const date = new Date(y, m - 1, d);
   const diff = Math.round((date.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
-  if (diff === 0) return lang === "hi" ? "आज" : "today";
-  if (diff === 1) return lang === "hi" ? "कल" : "tomorrow";
-  const wd = (lang === "hi" ? WEEKDAY_HI : WEEKDAY_EN)[date.getDay()];
+  const more = DAYS[lang];
+  if (diff === 0) return more ? more.today : lang === "hi" ? "आज" : "today";
+  if (diff === 1) return more ? more.tomorrow : lang === "hi" ? "कल" : "tomorrow";
+  const wd = (more ? more.week : lang === "hi" ? WEEKDAY_HI : WEEKDAY_EN)[date.getDay()];
   if (diff > 1 && diff < 7) return wd;
   return `${wd} ${d}/${m}`;
 }

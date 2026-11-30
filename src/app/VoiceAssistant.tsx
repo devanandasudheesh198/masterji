@@ -9,7 +9,7 @@ import {
   type CustomerDTO, type SetDTO,
 } from "./actions";
 import { answerOf, classify, isSkip, pickIndex, pickNumber, type Intent } from "@/lib/intent";
-import { LANGS, label, packFor, type Lang, type SetLike } from "@/lib/i18n";
+import { LANGS, label, packFor, spokenLabel, type Lang, type SetLike } from "@/lib/i18n";
 import { parseDay, dayName } from "@/lib/dates";
 import { flagUncertain, type Uncertain } from "@/lib/uncertain";
 import { rankCustomers } from "@/lib/match";
@@ -96,7 +96,7 @@ export function VoiceAssistant({
     setDraftView(d ? { ...d, items: [...d.items], uncertain: [...d.uncertain] } : null);
   };
   const like = (s: SetDTO | Draft): SetLike => {
-    const L2 = (k: string) => label(langRef.current, k);
+    const L2 = (k: string) => spokenLabel(langRef.current, k);
     if ("kind" in s)
       return {
         name: s.customer?.name ?? titleCase(s.newName),
@@ -508,7 +508,7 @@ export function VoiceAssistant({
   async function doPending(intent: Extract<Intent, { type: "pending" }>) {
     const rows = await pendingOrders(intent.day ?? undefined);
     setResult({ kind: "pending", rows, day: intent.day });
-    await say(rows.length ? P().pendingList(intent.day, rows.map((r) => ({ name: r.customerName, garment: label(langRef.current, r.garment), dueOn: r.dueOn }))) : P().pendingNone(intent.day));
+    await say(rows.length ? P().pendingList(intent.day, rows.map((r) => ({ name: r.customerName, garment: spokenLabel(langRef.current, r.garment), dueOn: r.dueOn }))) : P().pendingNone(intent.day));
     endTransaction();
   }
 
@@ -516,7 +516,7 @@ export function VoiceAssistant({
     const go: Pick["then"] = async (c) => {
       if (c === "new") return;
       const s = await markDelivered(c.id, intent.garment || undefined);
-      await say(s ? P().delivered(c.name, label(langRef.current, s.garment)) : P().nothingToDeliver(c.name));
+      await say(s ? P().delivered(c.name, spokenLabel(langRef.current, s.garment)) : P().nothingToDeliver(c.name));
       endTransaction();
       router.refresh();
     };

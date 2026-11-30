@@ -1,4 +1,5 @@
 import { dayName } from "./dates";
+import { NAMES } from "./names-more";
 
 export type Lang = "en" | "hi" | "mr" | "ta" | "kn" | "ml" | "te" | "bn";
 
@@ -195,4 +196,8 @@ export const hi: Pack = {
 };
 
 export const packFor = (lang: Lang): Pack => (LANGS.find((l) => l.code === lang)?.pack === "hi" ? hi : en);
-export const label = (lang: Lang, key: string): string => (packFor(lang) === hi ? hiL(key) : key);
+/** Name shown on screen (all languages). */
+export const label = (lang: Lang, key: string): string =>
+  lang === "hi" ? hiL(key) : (NAMES[lang]?.[key] ?? key);
+/** Name inside a spoken sentence: Hindi words only for Hindi; other languages are spoken as English then translated. */
+export const spokenLabel = (lang: Lang, key: string): string => (packFor(lang) === hi ? hiL(key) : key);

@@ -15,7 +15,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const me = await getProfile();
   return (
-    <html lang={me?.language === "hi" ? "hi" : "en"}>
+    <html lang={me?.language ?? "en"}>
       <body>
         <header className="top">
           <div className="top-inner">

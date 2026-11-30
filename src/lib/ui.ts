@@ -1,9 +1,8 @@
-import type { Lang } from "./i18n";
+import { bn, kn, ml, mr, ta, te } from "./ui-more";
 
 /**
- * Every word on screen. English and Hindi are complete: choose Hindi and nothing
- * on any screen is English. Other languages show English on screen for now
- * (they are still spoken to; see i18n.ts).
+ * Every word on screen, in all 8 languages. English and Hindi are hand-written;
+ * the other six (ui-more.ts) are AI-written and still need a native-speaker read.
  */
 const en = {
   signOut: "Sign out",
@@ -147,5 +146,6 @@ const hi: typeof en = {
 };
 
 export type UI = typeof en;
-export const ui = (lang: string): UI => (lang === "hi" ? hi : en);
-export const dayLang = (lang: string): "en" | "hi" => (lang === "hi" ? "hi" : "en");
+const TABLE: Record<string, UI> = { en, hi, mr, ta, kn, ml, te, bn };
+export const ui = (lang: string): UI => TABLE[lang] ?? en;
+export const dayLang = (lang: string): string => (lang in TABLE ? lang : "en");

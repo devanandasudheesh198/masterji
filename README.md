@@ -29,7 +29,9 @@ First screen is a one-time sign-in: language, phone, name, town, then a **6 digi
 
 ### Language of the screens
 
-Choose **Hindi** and every screen, button, message, date and measurement name is in Hindi (`src/lib/ui.ts`). English is complete too. The other six languages are understood and spoken to (see below) but their on-screen text is still English; add a language by copying the `hi` block in `ui.ts` and `i18n.ts`. Customer names stay as the tailor said them.
+Choose any of the 8 languages (English, हिन्दी, मराठी, தமிழ், ಕನ್ನಡ, മലയാളം, తెలుగు, বাংলা) and every screen, button, message, date, weekday and measurement/garment name is in that language (`src/lib/ui.ts`, `ui-more.ts`, `names-more.ts`). Numbers stay as digits; customer names stay as the tailor said them.
+
+**Please get a native speaker to read each language.** English and Hindi were hand-written; the other six were written by an AI and have not been reviewed, so some wording may sound odd to a tailor. Fixing a word is a one-line change in those files.
 
 ### Real SMS codes
 
@@ -73,7 +75,7 @@ Next.js · Prisma · SQLite · plain CSS · Vitest.
 
 - **SMS sending is untested against real providers.** The Twilio and MSG91 calls follow their docs but were not run (no accounts). The code check itself (wrong code rejected, right code signs in) was tested in console mode. Sessions are a random cookie kept for a year; there is no "log out everywhere".
 - Built-in number words cover English and Hindi/Marathi up to 60. Other languages rely on digits from the speech engine or on Claude (`ANTHROPIC_API_KEY`).
-- Hindi wording is written by hand; Claude's translations into the other six languages have not been checked by native speakers. Voices for those languages depend on the phone; if there is none, the reply is spoken in English.
+- Spoken replies in the six non-Hindi languages come from Claude at run time (needs `ANTHROPIC_API_KEY`) and, like the on-screen text, have not been reviewed by native speakers. Voices for those languages depend on the phone; if there is none, the reply is spoken in English.
 - Nothing was tested with real audio. All conversation flows were tested with simulated speech, and the Wispr and Claude paths have not been run against the live APIs (no keys were available).
 - Measurements are in inches. One garment per dictation. Two customers with the same spelling are told apart by the last digits of the phone number.
 - Deploying over an existing database from an earlier version needs a fresh database (`Profile` was added).
