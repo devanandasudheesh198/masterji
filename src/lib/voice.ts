@@ -38,6 +38,8 @@ type ListenOpts = {
 /** One listener, one question at a time. */
 export class Listener {
   blocked = false;
+  unsupported = false; // this browser has no speech recognition at all
+  lastError = ""; // last error from the speech engine (network, audio-capture ...)
   active = false;
   onBlocked: (() => void) | null = null;
   private finish: ((h: Heard | null) => void) | null = null;
@@ -81,6 +83,7 @@ export class Listener {
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     // no recognition available (or mic blocked): stay quiet and wait for button taps
     timers.push(setTimeout(() => end(null), o.firstMs));
+    if (!SR) this.unsupported = true;
     if (!SR || this.blocked) return;
 
     const rec = new SR();
@@ -114,6 +117,7 @@ export class Listener {
       endTimer = setTimeout(() => end(latest), o.endMs);
     };
     rec.onerror = (e: any) => {
+      this.lastError = String(e.error ?? "");
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         this.blocked = true;
         this.onBlocked?.(); // keep waiting: on-screen buttons still work

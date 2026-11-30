@@ -70,6 +70,9 @@ export function VoiceAssistant({
   const [whichOptions, setWhichOptions] = useState<number[] | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [voiceIssue, setVoiceIssue] = useState<"" | "unsupported" | "problem">("");
+  const [typed, setTyped] = useState("");
+  const issueRef = useRef(false);
 
   // ---- what the conversation remembers (refs, so long-running steps never see stale values) ----
   const listener = useRef(new Listener());
@@ -161,13 +164,23 @@ export function VoiceAssistant({
         const h = await listener.current.listen({
           lang: L().stt,
           endMs: dictating ? 2600 : 1600,
-          firstMs: 10_000,
+          firstMs: issueRef.current || listener.current.blocked ? 60_000 : 10_000, // typing takes longer than speaking
           wispr: useWispr ? { dictionary: [...customersRef.current.map((c) => c.name), ...KNOWN_WORDS], language: langRef.current } : undefined,
         });
         setListening(false);
         setBlocked(listener.current.blocked);
         if (!sessionRef.current) break;
         if (!h || !h.text.trim()) {
+          if (listener.current.unsupported) {
+            issueRef.current = true;
+            setVoiceIssue("unsupported");
+            break;
+          }
+          if (["network", "audio-capture", "service-not-allowed"].includes(listener.current.lastError) && !listener.current.blocked) {
+            issueRef.current = true;
+            setVoiceIssue("problem");
+            break;
+          }
           if (listener.current.blocked) {
             await say(P().say.micBlocked);
             break;
@@ -574,12 +587,14 @@ export function VoiceAssistant({
 
     const toggle = () => (sessionRef.current ? stopSession() : void runSession());
     window.addEventListener("masterji:mic", toggle);
-    // a hook for demos and tests without a microphone: window.masterjiHear("Anitha blouse waist 30")
-    (window as any).masterjiHear = async (text: string, alts: string[] = [], confidence = 0) => {
-      if (!sessionRef.current) void runSession();
-      for (let i = 0; i < 60 && !listener.current.active; i++) await new Promise((r) => setTimeout(r, 50));
-      return listener.current.inject(text, alts, confidence);
-    };
+    // no speech recognition in this browser: say so at once instead of waiting in silence
+    const w = window as any;
+    if (!useWispr && !(w.SpeechRecognition || w.webkitSpeechRecognition)) {
+      issueRef.current = true;
+      setVoiceIssue("unsupported");
+    }
+    // Also a hook for demos and tests: window.masterjiHear("Anitha blouse waist 30")
+    (window as any).masterjiHear = hear;
     return () => {
       window.removeEventListener("masterji:mic", toggle);
       delete (window as any).masterjiHear;
@@ -590,6 +605,12 @@ export function VoiceAssistant({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Same as if it had been spoken. Used by the type-instead box and by tests. */
+  async function hear(text: string, alts: string[] = [], confidence = 0) {
+    if (!sessionRef.current) void runSession();
+    for (let i = 0; i < 60 && !listener.current.active; i++) await new Promise((r) => setTimeout(r, 50));
+    return listener.current.inject(text, alts, confidence);
+  }
   const tap = (text: string) => listener.current.inject(text);
   const t = ui(lang);
   const status = speaking ? t.speaking : listening ? t.listening : active ? t.moment : t.tap;
@@ -629,6 +650,22 @@ export function VoiceAssistant({
       </div>
 
       {blocked && <div className="error">{t.blocked}</div>}
+      {voiceIssue && <div className="error">{voiceIssue === "unsupported" ? t.noVoice : t.micProblem}</div>}
+      {(voiceIssue || blocked) && (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = typed.trim();
+            if (!v) return;
+            setTyped("");
+            void hear(v);
+          }}
+        >
+          <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t.typeHere} aria-label={t.typeHere} />
+          <button className="btn btn-go" disabled={!typed.trim()}>{t.sendIt}</button>
+        </form>
+      )}
       {said && <div className="bubble said">🔊 {said}</div>}
       {heard && active && <div className="bubble heard">🎤 {heard}</div>}
 
