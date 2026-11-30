@@ -35,6 +35,7 @@ export default async function Home() {
       <Link href="/new" className="btn btn-mic" style={{ minHeight: 96, fontSize: 28 }}>
         <span style={{ fontSize: 44 }}>🎤</span> Speak a new measurement
       </Link>
+      <p className="keyhint">On a computer: press <kbd>Space</kbd> twice to start talking</p>
       <CustomerList rows={rows} />
     </div>
   );

@@ -119,3 +119,8 @@ label.lbl { display: block; font-weight: 800; margin: 18px 0 6px; font-size: 20p
 .note { background: #eef3fb; border-radius: 14px; padding: 12px 14px; font-size: 18px; }
 .back { display: inline-block; font-size: 20px; font-weight: 800; padding: 10px 0; }
 .empty { text-align: center; padding: 28px 8px; color: var(--muted); font-size: 21px; }
+
+/* keyboard hint: only shown where there is a real keyboard */
+.keyhint { display: none; margin: 0; text-align: center; color: var(--muted); font-size: 17px; }
+@media (hover: hover) and (pointer: fine) { .keyhint { display: block; } }
+kbd { border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 8px; padding: 0 8px; background: #fff; font: inherit; font-weight: 800; color: var(--ink); }

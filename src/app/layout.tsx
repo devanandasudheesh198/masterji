@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { HotkeyListener } from "./HotkeyListener";
 
 export const metadata: Metadata = {
   title: "Masterji",
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <main>{children}</main>
+        <HotkeyListener />
       </body>
     </html>
   );

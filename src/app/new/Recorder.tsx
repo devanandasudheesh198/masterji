@@ -5,15 +5,27 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { saveMeasurement } from "../actions";
 import { GARMENT_NAMES, MEASUREMENT_NAMES, parseTranscript } from "@/lib/parser";
 import { nameKey } from "@/lib/format";
+import { chunksToWavBase64 } from "@/lib/wav";
 
 type Row = { name: string; value: string };
 const FITS = ["Slim fit", "Regular fit", "Loose fit", "Comfort fit"];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export function Recorder({ knownNames, presetName }: { knownNames: string[]; presetName: string }) {
+export function Recorder({
+  knownNames,
+  presetName,
+  autoStart,
+  useWispr,
+}: {
+  knownNames: string[];
+  presetName: string;
+  autoStart: boolean;
+  useWispr: boolean;
+}) {
   const [step, setStep] = useState<"speak" | "check">("speak");
   const [text, setText] = useState("");
   const [listening, setListening] = useState(false);
+  const [working, setWorking] = useState(false); // sending audio to Wispr Flow
   const [voiceOk, setVoiceOk] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -24,17 +36,85 @@ export function Recorder({ knownNames, presetName }: { knownNames: string[]; pre
   const [error, setError] = useState("");
   const [saving, startSave] = useTransition();
 
-  const recRef = useRef<any>(null);
+  const recRef = useRef<any>(null); // browser speech recognition
+  const micRef = useRef<{ stop: () => Promise<void> } | null>(null); // Wispr recording
   const textRef = useRef("");
   textRef.current = text;
+  const listeningRef = useRef(false);
+  const startedRef = useRef(false);
 
-  useEffect(() => {
-    const w = window as any;
-    if (!(w.SpeechRecognition || w.webkitSpeechRecognition)) setVoiceOk(false);
-    return () => recRef.current?.abort?.();
-  }, []);
+  function setListen(v: boolean) {
+    listeningRef.current = v;
+    setListening(v);
+  }
 
-  function startListening() {
+  function toCheck(source: string) {
+    const p = parseTranscript(source);
+    setText(source);
+    setName(presetName || p.customerName);
+    setGarment(p.garment);
+    setFit(p.fit);
+    setRows(p.measurements.map((m) => ({ name: m.name, value: String(m.value) })));
+    setError("");
+    setStep("check");
+  }
+
+  /* ---- engine 1: Wispr Flow (record here, transcribe on the server) ---- */
+  async function startWispr() {
+    setMessage("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+      });
+      const ctx = new AudioContext();
+      const src = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks: Float32Array[] = [];
+      proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(proc);
+      proc.connect(ctx.destination);
+      setText("");
+      setListen(true);
+
+      micRef.current = {
+        stop: async () => {
+          micRef.current = null;
+          proc.disconnect();
+          src.disconnect();
+          stream.getTracks().forEach((t) => t.stop());
+          const rate = ctx.sampleRate;
+          await ctx.close();
+          setListen(false);
+          if (chunks.length < 4) return setMessage("I did not hear anything. Tap the mic and try again.");
+          setWorking(true);
+          try {
+            const res = await fetch("/api/transcribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                audio: chunksToWavBase64(chunks, rate),
+                dictionary: [...knownNames, ...MEASUREMENT_NAMES, ...GARMENT_NAMES],
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            if (!data.text) return setMessage("I did not catch that. Tap the mic and try again.");
+            toCheck(data.text);
+          } catch {
+            setMessage("Could not write that down. Tap the mic to try again, or type below.");
+          } finally {
+            setWorking(false);
+          }
+        },
+      };
+    } catch {
+      setVoiceOk(false);
+      setMessage("The microphone is blocked. Please type below instead, or allow the microphone in your browser.");
+    }
+  }
+
+  /* ---- engine 2: the browser's own speech recognition ---- */
+  function startBrowser() {
     const w = window as any;
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) return setVoiceOk(false);
@@ -64,7 +144,7 @@ export function Recorder({ knownNames, presetName }: { knownNames: string[]; pre
       }
     };
     rec.onend = () => {
-      setListening(false);
+      setListen(false);
       recRef.current = null;
       if (textRef.current.trim()) toCheck(textRef.current);
     };
@@ -72,25 +152,49 @@ export function Recorder({ knownNames, presetName }: { knownNames: string[]; pre
     setText("");
     try {
       rec.start();
-      setListening(true);
+      setListen(true);
     } catch {
-      setListening(false);
+      setListen(false);
     }
   }
 
+  function startListening() {
+    if (listeningRef.current) return;
+    if (useWispr) void startWispr();
+    else startBrowser();
+  }
   function stopListening() {
-    recRef.current?.stop();
+    if (micRef.current) void micRef.current.stop();
+    else recRef.current?.stop();
   }
 
-  function toCheck(source: string) {
-    const p = parseTranscript(source);
-    setName(presetName || p.customerName);
-    setGarment(p.garment);
-    setFit(p.fit);
-    setRows(p.measurements.map((m) => ({ name: m.name, value: String(m.value) })));
-    setError("");
-    setStep("check");
-  }
+  // keep the newest functions reachable from the one-time listeners below
+  const api = useRef({ startListening, stopListening });
+  api.current = { startListening, stopListening };
+
+  useEffect(() => {
+    const w = window as any;
+    if (!useWispr && !(w.SpeechRecognition || w.webkitSpeechRecognition)) setVoiceOk(false);
+
+    // Space twice (see HotkeyListener) toggles the mic from here
+    const onMic = () => {
+      if (listeningRef.current) api.current.stopListening();
+      else api.current.startListening();
+    };
+    window.addEventListener("masterji:mic", onMic);
+
+    // arrived through the hotkey: start talking straight away
+    if (autoStart && !startedRef.current) {
+      startedRef.current = true;
+      api.current.startListening();
+    }
+    return () => {
+      window.removeEventListener("masterji:mic", onMic);
+      recRef.current?.abort?.();
+      void micRef.current?.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function save() {
     setError("");
@@ -111,7 +215,7 @@ export function Recorder({ knownNames, presetName }: { knownNames: string[]; pre
   if (step === "speak") {
     return (
       <div className="stack">
-        <Link href={presetName ? "/" : "/"} className="back">← Back</Link>
+        <Link href="/" className="back">← Back</Link>
         {presetName ? (
           <h1>For {presetName}</h1>
         ) : (
@@ -131,11 +235,13 @@ export function Recorder({ knownNames, presetName }: { knownNames: string[]; pre
               type="button"
               className={`mic ${listening ? "on" : ""}`}
               onClick={listening ? stopListening : startListening}
+              disabled={working}
               aria-label={listening ? "Stop listening" : "Start speaking"}
             >
               🎤
             </button>
-            <div className="mic-label">{listening ? "Listening… tap when done" : "Tap to speak"}</div>
+            <div className="mic-label">{working ? "Writing it down…" : listening ? "Listening… tap when done" : "Tap to speak"}</div>
+            <p className="keyhint">or press <kbd>Space</kbd> twice</p>
           </div>
         )}
 
@@ -144,9 +250,9 @@ export function Recorder({ knownNames, presetName }: { knownNames: string[]; pre
         )}
         {message && <div className="error">{message}</div>}
 
-        {listening && <div className="heard">{text || "…"}</div>}
+        {listening && !useWispr && <div className="heard">{text || "…"}</div>}
 
-        {!listening && (
+        {!listening && !working && (
           <>
             <label className="lbl" htmlFor="typed">Or type it here</label>
             <textarea

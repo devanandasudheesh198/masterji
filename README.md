@@ -8,7 +8,7 @@ This is a working prototype, built for someone who has only ever used WhatsApp: 
 
 ## What it does
 
-1. **Speak** – tap the big mic and talk naturally, in English or Hinglish (`kandha 16, chhaati 38, lambai 28`).
+1. **Speak** – tap the big mic (or, on a computer, **press Space twice** from any screen) and talk naturally, in English or Hinglish (`kandha 16, chhaati 38, lambai 28`).
 2. **Check** – Masterji shows what it understood (name, garment, measurements). Anything wrong can be fixed with one tap. Nothing is saved until you press **Save**.
 3. **Find** – the home screen lists every customer, newest first, with their latest numbers. Type a few letters to search.
 4. **Look back** – each customer page shows every measurement set by date and garment, with a **Latest** sticker on the newest one for each garment.
@@ -38,7 +38,18 @@ npm run dev         # http://localhost:3000
 
 Run the parser tests with `npm test`.
 
-> **About voice:** it uses the browser's built-in Web Speech API. That works in **Chrome (Android and desktop)** and Edge, and only on `localhost` or `https://` pages. If you open the app from a phone over plain `http://192.168…`, the browser will not allow the microphone — use an https tunnel (e.g. `ngrok`) for phone demos. When voice is not available, the type-it-in box works the same way.
+### Voice
+
+- **Press Space twice** anywhere in the app to start talking; press it twice again (or tap the mic) when done. On a customer page it records for that customer.
+- **Default engine:** the browser's built-in Web Speech API. Works in Chrome (Android and desktop) and Edge, only on `localhost` or `https://`. From a phone over plain `http://192.168…` the browser blocks the microphone, so use an https tunnel (e.g. `ngrok`) for phone demos.
+- **Better engine, optional: [Wispr Flow](https://api-docs.wisprflow.ai/quickstart.md).** Put your key in `.env` (or the `environment:` section of `docker-compose.yml`) and restart:
+
+  ```
+  WISPR_API_KEY="your-key"
+  ```
+
+  The browser records, the app's server sends the audio to Wispr Flow (English + Hindi, with customer and tailoring words as hints), and the key never reaches the browser. Wispr's API is by approval only (see their quickstart); without a key the app silently uses the browser engine. Audio then goes to Wispr instead of the browser vendor.
+- The type-it-in box always works.
 
 ## Demo flow
 
@@ -69,7 +80,8 @@ Run the parser tests with `npm test`.
 - Numbers must be spoken as digits ("sixteen" or "solah" are not understood). The speech engine usually writes digits anyway.
 - One garment per recording.
 - No login — anyone who can open the app sees the notebook. Fine for a single shop's device, not for the open internet.
-- Speech recognition quality depends on the browser, and the audio is processed by the browser vendor's speech service.
+- Speech recognition quality depends on the engine; audio is processed by the browser vendor (default) or Wispr Flow (if a key is set).
+- The Wispr Flow path is written to its documentation but has not been run against the live API (no key was available).
 
 ## Tech
 
