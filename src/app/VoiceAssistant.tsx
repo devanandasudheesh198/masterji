@@ -176,7 +176,13 @@ export function VoiceAssistant({
             setVoiceIssue("unsupported");
             break;
           }
-          if (["network", "audio-capture", "service-not-allowed"].includes(listener.current.lastError) && !listener.current.blocked) {
+          if (!listener.current.blocked && ["network", "service-not-allowed", "language-not-supported"].includes(listener.current.lastError)) {
+            // Chromium browsers without Google's speech service (Arc, Brave, ...) fail like this: same advice as "unsupported"
+            issueRef.current = true;
+            setVoiceIssue("unsupported");
+            break;
+          }
+          if (!listener.current.blocked && listener.current.lastError === "audio-capture") {
             issueRef.current = true;
             setVoiceIssue("problem");
             break;

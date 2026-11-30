@@ -6,7 +6,7 @@ import { bn, kn, ml, mr, ta, te } from "./ui-more";
  */
 const en = {
   signOut: "Sign out",
-  noVoice: "This browser cannot hear speech. Please open the app in Chrome on your phone or computer. You can type below for now.", micProblem: "The microphone or the speech service did not work. Check your microphone and internet, then try again. You can type below for now.", typeHere: "Type what you would say", sendIt: "Send",
+  noVoice: "This browser cannot hear speech (Arc and Brave cannot). Please open the app in Google Chrome on your phone or computer. You can type below for now.", micProblem: "The microphone or the speech service did not work. Check your microphone and internet, then try again. You can type below for now.", typeHere: "Type what you would say", sendIt: "Send",
   googleBtn: "Sign in with Google", orSignIn: "or", googleFail: "Google sign-in did not work. Please try again.",
   settings: "Settings", chooseLanguage: "Choose your language", yourShop: "Your shop", notFound: "We could not find that page.",
   allCustomers: "All customers",
@@ -83,7 +83,7 @@ const en = {
 
 const hi: typeof en = {
   signOut: "लॉग आउट",
-  noVoice: "ये ब्राउज़र बोली नहीं सुन सकता। कृपया ऐप को अपने फ़ोन या कंप्यूटर के Chrome में खोलिए। अभी आप नीचे लिख भी सकते हैं।", micProblem: "माइक या बोली पहचानने की सेवा काम नहीं की। माइक और इंटरनेट जाँचिए, फिर दोबारा कोशिश कीजिए। अभी आप नीचे लिख सकते हैं।", typeHere: "जो बोलते वो यहाँ लिखिए", sendIt: "भेजिए",
+  noVoice: "ये ब्राउज़र बोली नहीं सुन सकता (Arc और Brave नहीं सुन सकते)। कृपया ऐप को अपने फ़ोन या कंप्यूटर के Google Chrome में खोलिए। अभी आप नीचे लिख भी सकते हैं।", micProblem: "माइक या बोली पहचानने की सेवा काम नहीं की। माइक और इंटरनेट जाँचिए, फिर दोबारा कोशिश कीजिए। अभी आप नीचे लिख सकते हैं।", typeHere: "जो बोलते वो यहाँ लिखिए", sendIt: "भेजिए",
   googleBtn: "Google से साइन इन करें", orSignIn: "या", googleFail: "Google से साइन इन नहीं हो पाया। कृपया दोबारा कोशिश करें।",
   settings: "सेटिंग्स", chooseLanguage: "अपनी भाषा चुनिए", yourShop: "आपकी दुकान", notFound: "वो पेज नहीं मिला।",
   allCustomers: "सभी ग्राहक",
