@@ -8,8 +8,8 @@ export function formatValue(v: number): string {
   return String(Math.round(v * 100) / 100);
 }
 
-export function formatDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString("en-IN", {
+export function formatDate(d: Date | string, lang = "en"): string {
+  return new Date(d).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",

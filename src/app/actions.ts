@@ -183,23 +183,26 @@ const DEMO_PHONE = "9000000000";
 const DEMO_CODE = "123456";
 
 /** Step 1 of sign-in: text a 6 digit code to the phone. */
-export async function sendCode(rawPhone: string): Promise<{ ok: true; mode: string } | { ok: false; error: string }> {
+export async function sendCode(
+  rawPhone: string,
+): Promise<{ ok: true; mode: string; demoCode?: string } | { ok: false; error: string }> {
   const phone = cleanPhone(rawPhone);
-  if (phone.length !== 10) return { ok: false, error: "Please write a 10 digit phone number." };
+  if (phone.length !== 10) return { ok: false, error: "phone" };
   const mode = smsMode();
-  if (mode === "console" && phone === DEMO_PHONE) return { ok: true, mode };
+  if (mode === "console" && phone === DEMO_PHONE) return { ok: true, mode, demoCode: DEMO_CODE };
 
   const now = Date.now();
   const recent = await db.otpCode.findMany({ where: { phone, createdAt: { gt: new Date(now - 3_600_000) } }, orderBy: { createdAt: "desc" } });
   if (recent[0] && now - recent[0].createdAt.getTime() < OTP_RESEND_MS) {
-    return { ok: false, error: "A code was just sent. Please wait half a minute before asking again." };
+    return { ok: false, error: "wait" };
   }
-  if (recent.length >= OTP_MAX_PER_HOUR) return { ok: false, error: "Too many codes. Please try again in an hour." };
+  if (recent.length >= OTP_MAX_PER_HOUR) return { ok: false, error: "many" };
 
   const code = newCode();
-  if (!(await sendCodeBySms(phone, code))) return { ok: false, error: "Could not send the code. Please try again." };
+  if (!(await sendCodeBySms(phone, code))) return { ok: false, error: "send" };
   await db.otpCode.create({ data: { phone, codeHash: hashCode(phone, code), expiresAt: new Date(now + OTP_TTL_MS) } });
-  return { ok: true, mode };
+  // console mode sends no SMS, so the screen shows the code (demo only)
+  return { ok: true, mode, demoCode: mode === "console" ? code : undefined };
 }
 
 /** Step 2: the right code signs in. New number = new shop; known number = back in. */
@@ -215,20 +218,20 @@ export async function signIn(input: {
   const phone = cleanPhone(input.phone);
   const name = input.name.trim().replace(/\s+/g, " ");
   const location = input.location.trim();
-  if (phone.length !== 10) return { error: "Please write a 10 digit phone number." };
-  if (!name) return { error: "Please write your name." };
-  if (!location) return { error: "Please write your town or area." };
+  if (phone.length !== 10) return { error: "phone" };
+  if (!name) return { error: "name" };
+  if (!location) return { error: "location" };
   const code = input.code.replace(/\D/g, "");
-  if (code.length !== 6) return { error: "Please write the 6 digit code from the SMS." };
+  if (code.length !== 6) return { error: "code" };
 
   if (smsMode() === "console" && phone === DEMO_PHONE) {
-    if (code !== DEMO_CODE) return { error: "That code is not right." };
+    if (code !== DEMO_CODE) return { error: "wrong" };
   } else {
     const otp = await db.otpCode.findFirst({ where: { phone, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } });
-    if (!otp || otp.attempts >= OTP_MAX_ATTEMPTS) return { error: "That code has expired. Please ask for a new one." };
+    if (!otp || otp.attempts >= OTP_MAX_ATTEMPTS) return { error: "expired" };
     if (!codeMatches(phone, code, otp.codeHash)) {
       await db.otpCode.update({ where: { id: otp.id }, data: { attempts: { increment: 1 } } });
-      return { error: "That code is not right." };
+      return { error: "wrong" };
     }
     await db.otpCode.deleteMany({ where: { phone } }); // a code works once
   }

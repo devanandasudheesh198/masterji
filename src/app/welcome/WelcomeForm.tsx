@@ -1,112 +1,132 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { sendCode, signIn } from "../actions";
 import { LANGS } from "@/lib/i18n";
+import { ui } from "@/lib/ui";
 
 export function WelcomeForm() {
-  const [language, setLanguage] = useState(
-    typeof navigator !== "undefined" && navigator.language.startsWith("hi") ? "hi" : "en",
-  );
+  const [language, setLanguage] = useState("en");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMsg, setGpsMsg] = useState("");
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState("");
+  const [notice, setNotice] = useState("");
+  const [demoCode, setDemoCode] = useState("");
   const [step, setStep] = useState<"details" | "code">("details");
   const [code, setCode] = useState("");
   const [busy, start] = useTransition();
+  const t = ui(language);
+
+  useEffect(() => {
+    if (navigator.language.startsWith("hi")) setLanguage("hi");
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const errText = errorKey ? (t.err[errorKey] ?? errorKey) : "";
 
   function useMyLocation() {
-    setGpsMsg("Finding you…");
-    navigator.geolocation?.getCurrentPosition(
+    if (!navigator.geolocation) return setGpsMsg(t.noGps);
+    setGpsMsg(t.finding);
+    navigator.geolocation.getCurrentPosition(
       (p) => {
         setCoords({ lat: p.coords.latitude, lng: p.coords.longitude });
-        setGpsMsg("📍 Location saved. Please also write your town.");
+        setGpsMsg(t.locSaved);
       },
-      () => setGpsMsg("Could not get your location. Please write your town."),
+      () => setGpsMsg(t.locFail),
       { timeout: 8000 },
     );
-    if (!navigator.geolocation) setGpsMsg("This phone cannot share location. Please write your town.");
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
+    setErrorKey("");
+    setNotice("");
     start(async () => {
       if (step === "details") {
-        if (phone.replace(/\D/g, "").length < 10) return setError("Please write a 10 digit phone number.");
-        if (!name.trim()) return setError("Please write your name.");
-        if (!location.trim()) return setError("Please write your town or area.");
+        if (phone.replace(/\D/g, "").length < 10) return setErrorKey("phone");
+        if (!name.trim()) return setErrorKey("name");
+        if (!location.trim()) return setErrorKey("location");
         const r = await sendCode(phone);
-        if (!r.ok) return setError(r.error);
+        if (!r.ok) return setErrorKey(r.error);
+        setDemoCode(r.demoCode ?? "");
         return setStep("code");
       }
       const res = await signIn({ phone, code, name, location, lat: coords?.lat, lng: coords?.lng, language });
-      if (res?.error) setError(res.error); // on success the server redirects
+      if (res?.error) setErrorKey(res.error); // on success the server redirects
     });
   }
 
   function resend() {
-    setError("");
+    setErrorKey("");
     start(async () => {
       const r = await sendCode(phone);
-      setError(r.ok ? "A new code was sent." : r.error);
+      if (r.ok) {
+        setDemoCode(r.demoCode ?? "");
+        setNotice(t.resent);
+      } else setErrorKey(r.error);
     });
   }
+
+  const langChips = (
+    <div>
+      <div className="lbl">{language === "en" ? t.language : `${t.language}`}</div>
+      <div className="chips" role="group" aria-label="Language">
+        {LANGS.map((l) => (
+          <button key={l.code} type="button" className={`chip ${language === l.code ? "on" : ""}`} onClick={() => setLanguage(l.code)}>
+            {l.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   if (step === "code") {
     return (
       <form onSubmit={submit} className="stack">
-        <h2>We sent a code to {phone}</h2>
+        <h2>{t.codeSentTo(phone)}</h2>
+        {demoCode && <div className="note"><b>{t.demoNote(demoCode)}</b></div>}
         <div>
-          <label className="lbl" htmlFor="code">🔑 6 digit code from the SMS</label>
+          <label className="lbl" htmlFor="code">🔑 {t.codeLabel}</label>
           <input id="code" className="input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
             style={{ letterSpacing: 8, textAlign: "center", fontSize: 32 }} value={code} onChange={(e) => setCode(e.target.value)} />
         </div>
-        {error && <div className="error">{error}</div>}
-        <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>{busy ? "One moment…" : "Start →"}</button>
-        <button type="button" className="btn btn-small" onClick={resend} disabled={busy}>Send the code again</button>
-        <button type="button" className="btn btn-small" onClick={() => { setStep("details"); setCode(""); setError(""); }}>← Change phone number</button>
+        {errText && <div className="error">{errText}</div>}
+        {notice && <div className="note">{notice}</div>}
+        <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>{busy ? t.oneMoment : t.start}</button>
+        <button type="button" className="btn btn-small" onClick={resend} disabled={busy}>{t.resend}</button>
+        <button type="button" className="btn btn-small" onClick={() => { setStep("details"); setCode(""); setErrorKey(""); setNotice(""); }}>{t.changePhone}</button>
       </form>
     );
   }
 
   return (
     <form onSubmit={submit} className="stack">
+      <h1 style={{ marginBottom: 0 }}>{t.welcomeTitle}</h1>
+      <p className="muted" style={{ margin: 0 }}>{t.welcomeSub}</p>
+      {langChips}
       <div>
-        <div className="lbl">Language · भाषा</div>
-        <div className="chips" role="group" aria-label="Language">
-          {LANGS.map((l) => (
-            <button key={l.code} type="button" className={`chip ${language === l.code ? "on" : ""}`} onClick={() => setLanguage(l.code)}>
-              {l.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <label className="lbl" htmlFor="phone">📞 Phone number</label>
-        <input id="phone" className="input" type="tel" inputMode="numeric" autoComplete="tel" placeholder="10 digit number"
+        <label className="lbl" htmlFor="phone">📞 {t.phone}</label>
+        <input id="phone" className="input" type="tel" inputMode="numeric" autoComplete="tel" placeholder={t.phonePh}
           value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
       <div>
-        <label className="lbl" htmlFor="name">🙂 Your name</label>
+        <label className="lbl" htmlFor="name">🙂 {t.yourName}</label>
         <input id="name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
-        <label className="lbl" htmlFor="loc">📍 Town or area</label>
+        <label className="lbl" htmlFor="loc">📍 {t.town}</label>
         <input id="loc" className="input" autoComplete="address-level2" value={location} onChange={(e) => setLocation(e.target.value)} />
-        <button type="button" className="btn btn-small" style={{ marginTop: 10 }} onClick={useMyLocation}>📍 Use my location</button>
+        <button type="button" className="btn btn-small" style={{ marginTop: 10 }} onClick={useMyLocation}>📍 {t.useLoc}</button>
         {gpsMsg && <p className="muted small" style={{ margin: "8px 0 0" }}>{gpsMsg}</p>}
       </div>
-
-      {error && <div className="error">{error}</div>}
-      <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>
-        {busy ? "One moment…" : "Send me a code →"}
-      </button>
-      <p className="muted small">We will text you a code to check this number. Already signed up? Use the same number to get back in.</p>
+      {errText && <div className="error">{errText}</div>}
+      <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>{busy ? t.oneMoment : t.sendCode}</button>
+      <p className="muted small">{t.welcomeNote}</p>
     </form>
   );
 }

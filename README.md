@@ -19,7 +19,7 @@ npm run db:push && npm run db:seed
 npm run dev        # http://localhost:3000
 ```
 
-First screen is a one-time sign-in: language, phone, name, town, then a **6 digit code sent by SMS**. In the default demo mode no SMS is sent: the code is printed in the server log (`docker compose logs masterji`), and the demo phone **9000000000** always accepts **123456** and shows the example customers. Any other number starts an empty shop. `npm test` runs the logic tests.
+First screen is a one-time sign-in: language, phone, name, town, then a **6 digit code sent by SMS**. **Out of the box no real SMS is sent** (that needs an SMS provider account, see below). In this default demo mode the code is shown on the sign-in screen itself (and printed in the server log), and the demo phone **9000000000** always accepts **123456** and shows the example customers. Any other number starts an empty shop. `npm test` runs the logic tests.
 
 ### Voice needs
 
@@ -27,7 +27,13 @@ First screen is a one-time sign-in: language, phone, name, town, then a **6 digi
 - **Press Space twice** on any screen to start or stop talking.
 - No microphone? The on-screen **Yes / No / choice buttons** work during a conversation, and `window.masterjiHear("Anitha blouse waist 30")` in the browser console simulates speech for demos and tests.
 
+### Language of the screens
+
+Choose **Hindi** and every screen, button, message, date and measurement name is in Hindi (`src/lib/ui.ts`). English is complete too. The other six languages are understood and spoken to (see below) but their on-screen text is still English; add a language by copying the `hi` block in `ui.ts` and `i18n.ts`. Customer names stay as the tailor said them.
+
 ### Real SMS codes
+
+**Real text messages only start once you add a provider.** Until then nothing arrives on a phone: that is the demo mode, not a fault.
 
 Set `SMS_PROVIDER` in `.env` to `twilio` (also `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`) or `msg91` (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`; India requires an approved DLT OTP template), and set `OTP_SECRET` to a long random text. Codes last 10 minutes, work once, allow 5 wrong tries, and a phone can ask for one every 30 seconds, 5 an hour. In production keep `SMS_PROVIDER` set to a real provider: **console mode is for demos only** (it prints codes in the log and has the 123456 demo number).
 

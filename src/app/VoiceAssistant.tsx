@@ -16,6 +16,7 @@ import { rankCustomers } from "@/lib/match";
 import { parsePhone } from "@/lib/numbers";
 import { KNOWN_WORDS, parseTranscript } from "@/lib/parser";
 import { formatDate, formatValue } from "@/lib/format";
+import { dayLang, ui, type UI } from "@/lib/ui";
 import { Listener, cancelSpeech, speak, type Heard } from "@/lib/voice";
 
 type Mode = "idle" | "command" | "name" | "pick" | "garment" | "measures" | "which" | "phone" | "confirm" | "editConfirm";
@@ -305,7 +306,7 @@ export function VoiceAssistant({
     pickRef.current = { options, allowNew, then };
     setChoices([
       ...options.map((o) => ({ label: o.name, sub: o.phone ? `…${o.phone.slice(-4)}` : "" })),
-      ...(allowNew ? [{ label: "➕ New customer", sub: "" }] : []),
+      ...(allowNew ? [{ label: ui(langRef.current).newCustomer, sub: "" }] : []),
     ]);
     setMode("pick");
     await say(P().pickCustomer(options.map((o) => o.name + (o.phone ? `, phone ending ${o.phone.slice(-2)}` : "")), allowNew));
@@ -617,7 +618,8 @@ export function VoiceAssistant({
   }, []);
 
   const tap = (text: string) => listener.current.inject(text);
-  const status = speaking ? "Speaking…" : listening ? "Listening…" : active ? "One moment…" : "Tap and speak";
+  const t = ui(lang);
+  const status = speaking ? t.speaking : listening ? t.listening : active ? t.moment : t.tap;
 
   return (
     <section className="assist">
@@ -650,14 +652,14 @@ export function VoiceAssistant({
           {active && !listening ? "🔊" : "🎤"}
         </button>
         <div className="mic-label">{status}</div>
-        {!active && <p className="keyhint">or press <kbd>Space</kbd> twice</p>}
+        {!active && <p className="keyhint">{t.or} <kbd>Space</kbd> {t.twice}</p>}
       </div>
 
-      {blocked && <div className="error">The microphone is blocked. Please allow it in your browser, then tap the mic.</div>}
+      {blocked && <div className="error">{t.blocked}</div>}
       {said && <div className="bubble said">🔊 {said}</div>}
       {heard && active && <div className="bubble heard">🎤 {heard}</div>}
 
-      {draftView && draftView.kind === "dictation" && <DraftCard d={draftView} />}
+      {draftView && draftView.kind === "dictation" && <DraftCard d={draftView} t={t} lang={lang} />}
 
       {whichOptions && (
         <div className="choices">
@@ -677,23 +679,23 @@ export function VoiceAssistant({
       )}
       {(mode === "confirm" || mode === "editConfirm") && (
         <div className="yn">
-          <button type="button" className="btn btn-go" onClick={() => tap("yes")}>✔ {mode === "confirm" ? "Yes, save" : "Yes"}</button>
-          <button type="button" className="btn btn-danger" onClick={() => tap("no")}>✘ No</button>
+          <button type="button" className="btn btn-go" onClick={() => tap("yes")}>✔ {mode === "confirm" ? t.yesSave : t.yes}</button>
+          <button type="button" className="btn btn-danger" onClick={() => tap("no")}>✘ {t.no}</button>
         </div>
       )}
 
-      {result && <ResultView r={result} />}
+      {result && <ResultView r={result} t={t} lang={lang} />}
     </section>
   );
 }
 
-function DraftCard({ d }: { d: Draft }) {
-  const name = d.customer?.name ?? (d.newName ? `${d.newName} (new)` : "…");
+function DraftCard({ d, t, lang }: { d: Draft; t: UI; lang: Lang }) {
+  const name = d.customer?.name ?? (d.newName ? `${d.newName} (${t.newTag})` : "…");
   return (
     <article className="set">
       <div className="set-head">
         <span className="set-garment">{name}</span>
-        <span className="muted">{d.garment || "…"}{d.dueOn ? ` · due ${dayName(d.dueOn, "en")}` : ""}</span>
+        <span className="muted">{d.garment ? label(lang, d.garment) : "…"}{d.dueOn ? ` · ${t.due} ${dayName(d.dueOn, dayLang(lang))}` : ""}</span>
       </div>
       {d.phone && <div className="muted">📞 {d.phone}</div>}
       <div className="grid">
@@ -701,7 +703,7 @@ function DraftCard({ d }: { d: Draft }) {
           const u = d.uncertain.some((x) => x.name === i.name);
           return (
             <div key={i.name} className={`cell ${u ? "unsure" : ""}`}>
-              <div className="cell-n">{i.name}{u ? " ⚠" : ""}</div>
+              <div className="cell-n">{label(lang, i.name)}{u ? " ⚠" : ""}</div>
               <div className="cell-v">{formatValue(i.value)}</div>
             </div>
           );
@@ -711,16 +713,16 @@ function DraftCard({ d }: { d: Draft }) {
   );
 }
 
-function ResultView({ r }: { r: Result }) {
+function ResultView({ r, t, lang }: { r: Result; t: UI; lang: Lang }) {
   if (r.kind === "pending") {
     return (
       <article className="set">
-        <div className="set-garment">Pending{r.day ? ` · ${dayName(r.day, "en")}` : ""}</div>
-        {r.rows.length === 0 && <p className="muted">Nothing pending.</p>}
+        <div className="set-garment">{t.pending}{r.day ? ` · ${dayName(r.day, dayLang(lang))}` : ""}</div>
+        {r.rows.length === 0 && <p className="muted">{t.nothingPending}</p>}
         {r.rows.map((s) => (
           <Link key={s.id} href={`/customers/${s.customerId}`} className="row" style={{ marginTop: 10 }}>
             <div className="row-name">{s.customerName}</div>
-            <div className="row-meta">{s.garment}{s.dueOn ? ` · due ${dayName(s.dueOn, "en")}` : ""}</div>
+            <div className="row-meta">{label(lang, s.garment)}{s.dueOn ? ` · ${t.due} ${dayName(s.dueOn, dayLang(lang))}` : ""}</div>
           </Link>
         ))}
       </article>
@@ -730,20 +732,20 @@ function ResultView({ r }: { r: Result }) {
   return (
     <article className="set">
       <div className="set-head">
-        <span className="set-garment">{s.customerName} · {s.garment}</span>
-        <span className="muted small">{formatDate(s.createdAt)}</span>
+        <span className="set-garment">{s.customerName} · {label(lang, s.garment)}</span>
+        <span className="muted small">{formatDate(s.createdAt, lang)}</span>
       </div>
-      {(s.fit || s.dueOn) && <div className="muted">{[s.fit, s.dueOn ? `due ${dayName(s.dueOn, "en")}` : ""].filter(Boolean).join(" · ")}</div>}
+      {(s.fit || s.dueOn) && <div className="muted">{[s.fit ? label(lang, s.fit) : "", s.dueOn ? `${t.due} ${dayName(s.dueOn, dayLang(lang))}` : ""].filter(Boolean).join(" · ")}</div>}
       <div className="grid">
         {s.items.map((i) => (
           <div key={i.name} className="cell">
-            <div className="cell-n">{i.name}</div>
+            <div className="cell-n">{label(lang, i.name)}</div>
             <div className="cell-v">{formatValue(i.value)}</div>
           </div>
         ))}
       </div>
       <div style={{ marginTop: 12 }}>
-        <Link href={`/customers/${s.customerId}`} className="btn btn-small">Open {s.customerName.split(" ")[0]}&apos;s page →</Link>
+        <Link href={`/customers/${s.customerId}`} className="btn btn-small">{t.openPage(s.customerName.split(" ")[0])}</Link>
       </div>
     </article>
   );

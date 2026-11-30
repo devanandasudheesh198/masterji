@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { LANGS, label, packFor, type Lang, type SetLike } from "@/lib/i18n";
 import { speak } from "@/lib/voice";
+import { ui } from "@/lib/ui";
 
 export function ReadButton({ set, language }: { set: SetLike; language: string }) {
   const [busy, setBusy] = useState(false);
+  const t = ui(language);
   async function read() {
     const lang = (LANGS.some((x) => x.code === language) ? language : "en") as Lang;
     const l = (k: string) => label(lang, k);
@@ -16,7 +18,7 @@ export function ReadButton({ set, language }: { set: SetLike; language: string }
   }
   return (
     <button type="button" className="btn btn-small" onClick={read} disabled={busy}>
-      🔊 {busy ? "Reading…" : "Read to me"}
+      🔊 {busy ? t.reading : t.read}
     </button>
   );
 }
