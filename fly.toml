@@ -1,6 +1,6 @@
 # Fly.io deployment. First time: see DEPLOY.md (it picks your app name and creates the disk).
 app = "masterji"            # must be unique on Fly; DEPLOY.md shows how to change it
-primary_region = "bom"      # Mumbai
+primary_region = "sin"      # Singapore (Mumbai is not offered by Fly)
 
 [build]
   dockerfile = "Dockerfile"

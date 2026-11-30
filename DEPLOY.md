@@ -1,6 +1,6 @@
 # Deploying Masterji on Fly.io
 
-You get a free `https://<name>.fly.dev` address. The database lives on a Fly disk in Mumbai, so one server only (that is fine for SQLite).
+You get a free `https://<name>.fly.dev` address. The database lives on a Fly disk in Singapore, so one server only (that is fine for SQLite).
 
 ## Before you start (you need these)
 
@@ -24,8 +24,8 @@ Skip the SMS `fly secrets set` line below in this case.
 
 ```bash
 # 1. create the app and the disk (pick your own unique name)
-fly launch --no-deploy --copy-config --name <your-app-name> --region bom
-fly volumes create masterji_data --region bom --size 1
+fly launch --no-deploy --copy-config --name <your-app-name> --region sin
+fly volumes create masterji_data --region sin --size 1
 
 # 2. secrets (never put these in git). Twilio shown; for MSG91 use SMS_PROVIDER=msg91 plus MSG91_AUTH_KEY and MSG91_TEMPLATE_ID
 fly secrets set SMS_PROVIDER=twilio TWILIO_ACCOUNT_SID=... TWILIO_AUTH_TOKEN=... TWILIO_FROM=+1... OTP_SECRET="$(openssl rand -hex 32)"
