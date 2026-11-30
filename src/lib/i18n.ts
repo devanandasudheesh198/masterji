@@ -4,19 +4,20 @@ export type Lang = "en" | "hi" | "mr" | "ta" | "kn" | "ml" | "te" | "bn";
 
 /**
  * stt = language the speech engine listens for.
- * pack = language of the app's spoken replies. Only English and Hindi replies are
- * written so far; the other languages are *understood* (digits, mixed English words)
- * but answered in English. To add one, copy the `hi` pack below and translate it.
+ * tts = voice used to speak replies in that language.
+ * pack = built-in reply wording. English and Hindi are written by hand. For the
+ * other six languages the English reply is translated by Claude at run time
+ * (see /api/translate); without an Anthropic key they are spoken in English.
  */
 export const LANGS: { code: Lang; label: string; stt: string; tts: string; pack: "en" | "hi" }[] = [
   { code: "en", label: "English", stt: "en-IN", tts: "en-IN", pack: "en" },
   { code: "hi", label: "हिन्दी", stt: "hi-IN", tts: "hi-IN", pack: "hi" },
-  { code: "mr", label: "मराठी", stt: "mr-IN", tts: "en-IN", pack: "en" },
-  { code: "ta", label: "தமிழ்", stt: "ta-IN", tts: "en-IN", pack: "en" },
-  { code: "kn", label: "ಕನ್ನಡ", stt: "kn-IN", tts: "en-IN", pack: "en" },
-  { code: "ml", label: "മലയാളം", stt: "ml-IN", tts: "en-IN", pack: "en" },
-  { code: "te", label: "తెలుగు", stt: "te-IN", tts: "en-IN", pack: "en" },
-  { code: "bn", label: "বাংলা", stt: "bn-IN", tts: "en-IN", pack: "en" },
+  { code: "mr", label: "मराठी", stt: "mr-IN", tts: "mr-IN", pack: "en" },
+  { code: "ta", label: "தமிழ்", stt: "ta-IN", tts: "ta-IN", pack: "en" },
+  { code: "kn", label: "ಕನ್ನಡ", stt: "kn-IN", tts: "kn-IN", pack: "en" },
+  { code: "ml", label: "മലയാളം", stt: "ml-IN", tts: "ml-IN", pack: "en" },
+  { code: "te", label: "తెలుగు", stt: "te-IN", tts: "te-IN", pack: "en" },
+  { code: "bn", label: "বাংলা", stt: "bn-IN", tts: "bn-IN", pack: "en" },
 ];
 
 export type SetLike = {

@@ -1,88 +1,69 @@
 # 📏 Masterji
 
-**A voice-first measurement notebook for tailors.**
+**A voice-first measurement notebook for Indian tailors.**
 
-Tailors call out measurements and write them in paper notebooks. Notebooks get lost, pages get messy, and finding an old customer means digging through months of pages. Masterji replaces the notebook with one big mic button: say *"Ramesh, shirt, shoulder 16, chest 38, length 28, slim fit"* and it is written down, filed under Ramesh, and findable in seconds.
+The tailor measures and speaks, like they already do: *"Anitha, blouse, shoulder 14, bust 36, waist 30."* Masterji listens, **reads the numbers back out loud to confirm**, and files them under the customer. Next visit: *"Anitha's blouse measurements"* reads them back. *"Change Anitha's waist to 31"* fixes one number. *"What's pending for Friday?"* lists orders due.
 
-This is a working prototype, built for someone who has only ever used WhatsApp: big buttons, big text, no settings, no jargon, phone-first.
-
-## What it does
-
-1. **Speak** – tap the big mic (or, on a computer, **press Space twice** from any screen) and talk naturally, in English or Hinglish (`kandha 16, chhaati 38, lambai 28`).
-2. **Check** – Masterji shows what it understood (name, garment, measurements). Anything wrong can be fixed with one tap. Nothing is saved until you press **Save**.
-3. **Find** – the home screen lists every customer, newest first, with their latest numbers. Type a few letters to search.
-4. **Look back** – each customer page shows every measurement set by date and garment, with a **Latest** sticker on the newest one for each garment.
-
-Measurements are in inches and shown the way tailors write them (`38½`, not `38.5`).
+Three screens only: **Record** (one big mic), **Customers**, **Customer card**. Nothing to type after the one-time sign-in.
 
 ## Run it
 
-### With Docker (one command)
+**Docker** (one command): `docker compose up --build`, then open <http://localhost:3000>.
 
-```bash
-docker compose up --build
-```
-
-Open <http://localhost:3000>. Three example customers are already in the book. The database lives in a Docker volume, so it survives restarts.
-
-### Without Docker
-
-Needs Node 20+.
+**Without Docker** (Node 20+):
 
 ```bash
 npm install
-npm run db:push     # creates the SQLite database (prisma/dev.db)
-npm run db:seed     # adds 3 example customers (skips if the book is not empty)
-npm run dev         # http://localhost:3000
+cp .env.example .env
+npm run db:push && npm run db:seed
+npm run dev        # http://localhost:3000
 ```
 
-Run the parser tests with `npm test`.
+First screen is a one-time sign-in (language, phone, name, town). To see example data, sign in with phone **9000000000**; a new number starts an empty shop. `npm test` runs the logic tests.
 
-### Voice
+### Voice needs
 
-- **Press Space twice** anywhere in the app to start talking; press it twice again (or tap the mic) when done. On a customer page it records for that customer.
-- **Default engine:** the browser's built-in Web Speech API. Works in Chrome (Android and desktop) and Edge, only on `localhost` or `https://`. From a phone over plain `http://192.168…` the browser blocks the microphone, so use an https tunnel (e.g. `ngrok`) for phone demos.
-- **Better engine, optional: [Wispr Flow](https://api-docs.wisprflow.ai/quickstart.md).** Put your key in `.env` (or the `environment:` section of `docker-compose.yml`) and restart:
+- **Chrome (Android or desktop), on `localhost` or `https://`.** Allow the microphone when asked. Over plain `http://192.168…` the browser blocks the mic; use an https tunnel (e.g. `ngrok`) for phone demos. Some embedded preview panes block the mic too.
+- **Press Space twice** on any screen to start or stop talking.
+- No microphone? The on-screen **Yes / No / choice buttons** work during a conversation, and `window.masterjiHear("Anitha blouse waist 30")` in the browser console simulates speech for demos and tests.
 
-  ```
-  WISPR_API_KEY="your-key"
-  ```
+### Optional keys (put in `.env`)
 
-  The browser records, the app's server sends the audio to Wispr Flow (English + Hindi, with customer and tailoring words as hints), and the key never reaches the browser. Wispr's API is by approval only (see their quickstart); without a key the app silently uses the browser engine. Audio then goes to Wispr instead of the browser vendor.
-- The type-it-in box always works.
+| Key | What it does | Without it |
+|---|---|---|
+| `WISPR_API_KEY` | [Wispr Flow](https://api-docs.wisprflow.ai/quickstart.md) does the speech-to-text (approved access only). The key stays on the server. | Browser speech recognition |
+| `ANTHROPIC_API_KEY` | Claude translates replies into Marathi, Tamil, Kannada, Malayalam, Telugu, Bengali, and converts what was said in any language into the keywords the app understands. | Those languages are answered in English; speech is only understood where it has digits or English/Hindi words |
 
-## Demo flow
+## How a conversation goes
 
-1. Open the home screen. Show the three seeded customers and search for "sun".
-2. Tap **Ramesh Kumar** → see his shirt and pant sets, and the older shirt from months ago.
-3. Go back, tap **Speak a new measurement**, tap the mic and say:
-   *"Vijay, kurta, shoulder 17, chest 40 and a half, waist 36, length 42, loose fit"*
-   (or type it into the box).
-4. On **Is this right?**, fix anything that was misheard, then **Save**.
-5. Vijay is now on the home screen as a new customer. Try Hinglish for another one:
-   *"Imran Sheikh ke kurta, kandha 18, chhaati 42, kamar 38, lambai 44"* — he is added to Imran's existing page.
+1. Tap the mic and say name, garment and measurements. Mixed languages are fine: *"Anitha ki blouse, shoulder fourteen, waist battis"* (English and Hindi number words are built in).
+2. If it is a new name, it asks for a phone number (say *skip* to skip). If the name is close to existing customers, it offers up to 3 plus **new**.
+3. It **reads the full set back** and asks *Save?* Say yes, or correct one number (*"waist 32"*) and it reads the whole corrected set again. It never saves without a yes.
+4. **Noisy shop safety:** the speech engine's alternative guesses are compared. If they disagree on a number, it asks only about that one: *"I heard waist 30 or 36. Which one?"* If the whole sentence is low-confidence it asks you to repeat. (Wispr does not give alternatives, so this check only works with browser speech.)
+5. If nothing is heard for 10 seconds it gently asks, then waits for you to tap.
+6. Edits (*"change Anitha's waist to 31"*) are applied, the full new set is read back, and *no* undoes it.
 
-## How it works
+Say a delivery day while dictating (*"… delivery Friday"* / *"shukrawar"*) to track pending orders; *"Anitha's blouse delivered"* clears it.
 
-| Piece | Where |
+## Where things are
+
+| | |
 |---|---|
-| Screens (home, record, customer) | `src/app/` |
-| Speech → structured fields (rules-based) | `src/lib/parser.ts`, tests in `src/lib/parser.test.ts` |
-| Saving and deleting (server actions) | `src/app/actions.ts` |
-| Database schema (Customer → MeasurementSet → Measurement) | `prisma/schema.prisma` |
-| Demo data | `prisma/seed.ts` |
+| Three screens | `src/app/page.tsx`, `customers/page.tsx`, `customers/[id]/page.tsx` |
+| The conversation (state machine) | `src/app/VoiceAssistant.tsx` |
+| Speech in/out, Wispr recording | `src/lib/voice.ts` |
+| Words → fields: numbers, intents, names, dates, noise check | `src/lib/{numbers,parser,intent,match,dates,uncertain}.ts` |
+| Spoken wording (English, Hindi) | `src/lib/i18n.ts` |
+| Sign-in and per-shop data | `src/lib/session.ts`, `src/middleware.ts`, `prisma/schema.prisma` |
+| Claude / Wispr routes | `src/app/api/{translate,normalize,transcribe}` |
 
-**The parser** looks for a measurement word (`shoulder`, `chest`, `waist`, `length`, `sleeve`, `hip`, `neck` … plus Hinglish and Devanagari spellings) and takes the number next to it. It understands `16 and a half`, `16 1/2`, `16 point 5`, filler like `is` / `hai`, and either order (`chest 38` or `38 chest`). The customer name is whatever comes before the garment. If the tailor repeats a measurement, the later one wins. It never fails — what it cannot understand is left blank for the tailor to fill in on the check screen.
+Next.js · Prisma · SQLite · plain CSS · Vitest.
 
 ## Known limits (prototype)
 
-- Customers are matched by exact name (ignoring capital letters), so two different "Ramesh" would share a page. A phone number field would fix this.
-- Numbers must be spoken as digits ("sixteen" or "solah" are not understood). The speech engine usually writes digits anyway.
-- One garment per recording.
-- No login — anyone who can open the app sees the notebook. Fine for a single shop's device, not for the open internet.
-- Speech recognition quality depends on the engine; audio is processed by the browser vendor (default) or Wispr Flow (if a key is set).
-- The Wispr Flow path is written to its documentation but has not been run against the live API (no key was available).
-
-## Tech
-
-Next.js (App Router) · Prisma · SQLite · plain CSS · Vitest.
+- **Sign-in is not secure:** anyone who knows a phone number can enter that shop. There is no SMS code. Fine for a demo, not for the open internet.
+- Built-in number words cover English and Hindi/Marathi up to 60. Other languages rely on digits from the speech engine or on Claude (`ANTHROPIC_API_KEY`).
+- Hindi wording is written by hand; Claude's translations into the other six languages have not been checked by native speakers. Voices for those languages depend on the phone; if there is none, the reply is spoken in English.
+- Only one thing was tested with real audio: nothing. All conversation flows were tested with simulated speech, and the Wispr and Claude paths have not been run against the live APIs (no keys were available).
+- Measurements are in inches. One garment per dictation. Two customers with the same spelling are told apart by the last digits of the phone number.
+- Deploying over an existing database from an earlier version needs a fresh database (`Profile` was added).

@@ -36,21 +36,22 @@ export const normName = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase
 
 export type Candidate<T> = { customer: T; score: number; exact: boolean };
 
-/** Best matches first. `exact` means the spelling is identical, ignoring capitals. */
+/** Best matches first. `exact` means the full name or the first name is spelled identically (ignoring capitals). */
 export function rankCustomers<T extends { name: string }>(heard: string, customers: T[], n = 3): Candidate<T>[] {
   const h = normName(heard);
   const hs = skeleton(heard);
   if (!h) return [];
   return customers
     .map((customer) => {
-      const exact = normName(customer.name) === h;
+      // identical spelling, or exactly the first name of a longer name ("Ramesh" for "Ramesh Kumar")
+      const exact = normName(customer.name) === h || normName(customer.name).split(" ")[0] === h;
       const cs = skeleton(customer.name);
       // first-name-only ("Ramesh" for "Ramesh Kumar") is a good match too
       const first = skeleton(customer.name.split(" ")[0]);
       const s = Math.max(sim(hs, cs), sim(hs, first) * 0.95, sim(h, normName(customer.name)));
       return { customer, score: exact ? 1 : Math.min(s, 0.95), exact };
     })
-    .filter((c) => c.score >= 0.5)
+    .filter((c) => c.score >= 0.7)
     .sort((a, b) => b.score - a.score)
     .slice(0, n);
 }

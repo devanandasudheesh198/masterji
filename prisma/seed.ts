@@ -43,14 +43,19 @@ const DATA: Seed[] = [
 ];
 
 async function main() {
-  const existing = await db.customer.count();
+  const existing = await db.profile.count();
   if (existing > 0) {
-    console.log(`Seed skipped: ${existing} customers already in the book.`);
+    console.log(`Seed skipped: ${existing} shop(s) already exist.`);
     return;
   }
+  // A demo shop: sign in with phone 9000000000 to see the example customers.
+  const shop = await db.profile.create({
+    data: { name: "Demo Tailor", phone: "9000000000", location: "Pune", language: "en" },
+  });
   for (const c of DATA) {
     await db.customer.create({
       data: {
+        profileId: shop.id,
         name: c.name,
         nameKey: c.name.toLowerCase(),
         phone: c.phone,
@@ -68,7 +73,7 @@ async function main() {
       },
     });
   }
-  console.log(`Seeded ${DATA.length} example customers.`);
+  console.log(`Seeded demo shop (phone 9000000000) with ${DATA.length} example customers.`);
 }
 
 main().finally(() => db.$disconnect());

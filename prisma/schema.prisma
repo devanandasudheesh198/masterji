@@ -7,6 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// A tailor shop that has signed in (name, phone, town, language).
+model Profile {
+  id        String     @id @default(cuid())
+  token     String     @unique @default(cuid()) // lives in the browser cookie
+  name      String
+  phone     String     @unique
+  location  String
+  lat       Float?
+  lng       Float?
+  language  String     @default("en")
+  createdAt DateTime   @default(now())
+  customers Customer[]
+}
+
 // One person who gets clothes stitched.
 model Customer {
   id        String           @id @default(cuid())
@@ -14,10 +28,12 @@ model Customer {
   // lower-cased, trimmed name (used for matching; two people may share a name)
   nameKey   String
   phone     String?
+  profileId String
+  profile   Profile          @relation(fields: [profileId], references: [id], onDelete: Cascade)
   createdAt DateTime         @default(now())
   sets      MeasurementSet[]
 
-  @@index([nameKey])
+  @@index([profileId, nameKey])
 }
 
 // One "page in the notebook": a garment measured on one day.

@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
+import { getProfile } from "@/lib/session";
 
 // Wispr Flow speech-to-text, called from the server so the API key never reaches the browser.
 // Docs: https://api-docs.wisprflow.ai/rest_api_transcribe.md
 const WISPR_URL = "https://platform-api.wisprflow.ai/api/v1/dash/api";
 
 export async function POST(req: Request) {
+  if (!(await getProfile())) return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   const key = process.env.WISPR_API_KEY;
   if (!key) return NextResponse.json({ error: "Wispr Flow is not set up." }, { status: 501 });
 
-  let body: { audio?: string; dictionary?: string[] };
+  let body: { audio?: string; dictionary?: string[]; language?: string };
   try {
     body = await req.json();
   } catch {
@@ -24,7 +26,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         audio: body.audio,
-        language: ["en", "hi"], // English and Hindi/Hinglish
+        language: [...new Set([/^[a-z]{2}$/.test(body.language ?? "") ? body.language! : "en", "en"])], // the shop's language, plus English
         context: {
           app: { type: "other" },
           // customer names and tailoring words help it spell them right

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { getProfile } from "@/lib/session";
+import { signOut } from "./actions";
 import { HotkeyListener } from "./HotkeyListener";
 
 export const metadata: Metadata = {
@@ -9,13 +11,19 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const me = await getProfile();
   return (
     <html lang="en">
       <body>
         <header className="top">
           <div className="top-inner">
             <Link href="/">📏 Masterji</Link>
+            {me && (
+              <form action={signOut} style={{ marginLeft: "auto" }}>
+                <button className="chip" style={{ minHeight: 40, fontSize: 16 }} title={`${me.name} · ${me.location}`}>{me.name.split(" ")[0]} · Sign out</button>
+              </form>
+            )}
           </div>
         </header>
         <main>{children}</main>

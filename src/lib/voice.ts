@@ -32,7 +32,7 @@ type ListenOpts = {
   lang: string;
   endMs: number; // silence after speech that means "I'm done"
   firstMs: number; // silence before any speech: give up and let the caller ask gently
-  wispr?: { dictionary: string[] };
+  wispr?: { dictionary: string[]; language: string };
 };
 
 /** One listener, one question at a time. */
@@ -164,7 +164,7 @@ export class Listener {
         const res = await fetch("/api/transcribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audio: chunksToWavBase64(chunks, rate), dictionary: o.wispr!.dictionary }),
+          body: JSON.stringify({ audio: chunksToWavBase64(chunks, rate), dictionary: o.wispr!.dictionary, language: o.wispr!.language }),
         });
         const data = await res.json();
         end(res.ok && data.text ? { text: data.text, alts: [], confidence: 0 } : null);

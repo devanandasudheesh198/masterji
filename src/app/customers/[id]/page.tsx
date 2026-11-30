@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { formatDate, formatValue } from "@/lib/format";
 import { dayName } from "@/lib/dates";
 import { Assistant } from "../../Assistant";
+import { requireProfile } from "@/lib/session";
 import { DeleteButton } from "./DeleteButton";
 import { ReadButton } from "./ReadButton";
 
@@ -12,8 +13,9 @@ export const dynamic = "force-dynamic";
 // Screen 3 of 3: Customer card. Every past measurement set, by date and garment.
 export default async function CustomerCard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const customer = await db.customer.findUnique({
-    where: { id },
+  const me = await requireProfile();
+  const customer = await db.customer.findFirst({
+    where: { id, profileId: me.id },
     include: { sets: { orderBy: { createdAt: "desc" }, include: { items: { orderBy: { position: "asc" } } } } },
   });
   if (!customer) notFound();
@@ -29,7 +31,7 @@ export default async function CustomerCard({ params }: { params: Promise<{ id: s
         <h1 style={{ margin: 0 }}>{customer.name}</h1>
         {customer.phone && <a href={`tel:${customer.phone}`} className="muted" style={{ fontSize: 22 }}>📞 {customer.phone}</a>}
       </div>
-      <Assistant customer={{ id: customer.id, name: customer.name, phone: customer.phone }} />
+      <Assistant language={me.language} customer={{ id: customer.id, name: customer.name, phone: customer.phone }} />
 
       {customer.sets.length === 0 && <p className="empty">Nothing written yet.</p>}
       {customer.sets.map((s) => (
@@ -54,6 +56,7 @@ export default async function CustomerCard({ params }: { params: Promise<{ id: s
           </div>
           <div className="chips" style={{ marginTop: 14 }}>
             <ReadButton
+              language={me.language}
               set={{
                 name: customer.name,
                 garment: s.garment,

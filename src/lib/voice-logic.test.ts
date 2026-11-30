@@ -64,11 +64,18 @@ describe("customer matching", () => {
     const r = rankCustomers("Anita", list);
     expect(r.length).toBeLessThanOrEqual(3);
     expect(r.map((x) => x.customer.name)).toContain("Anitha");
-    expect(r.every((x) => !x.exact || x.customer.name === "Anita")).toBe(true);
+    expect(r.find((x) => x.customer.name === "Anitha")?.exact).toBe(false); // spelled differently: ask, never guess
   });
   it("Devanagari finds the Latin name", () => expect(rankCustomers("अनीता", list)[0].customer.name).toMatch(/Anit/));
   it("first name finds the full name", () => expect(rankCustomers("Ramesh", list)[0].customer.name).toBe("Ramesh Kumar"));
-  it("unknown names match nothing", () => expect(rankCustomers("Zubin", list)).toEqual([]));
+  it("unknown names match nothing", () => {
+    expect(rankCustomers("Zubin", list)).toEqual([]);
+    expect(rankCustomers("Meena", list)).toEqual([]);
+  });
+  it("two people with the same first name are both offered", () => {
+    const r = rankCustomers("Ramesh", [{ name: "Ramesh Kumar" }, { name: "Ramesh Patil" }]);
+    expect(r.filter((x) => x.exact)).toHaveLength(2);
+  });
 });
 
 describe("noise safety net", () => {

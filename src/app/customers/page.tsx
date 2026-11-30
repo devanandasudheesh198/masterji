@@ -3,12 +3,15 @@ import { db } from "@/lib/db";
 import { formatDate, formatValue } from "@/lib/format";
 import { dayName } from "@/lib/dates";
 import { Assistant } from "../Assistant";
+import { requireProfile } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 // Screen 2 of 3: Customer list. Tap a customer, or say their name.
 export default async function Customers() {
+  const me = await requireProfile();
   const customers = await db.customer.findMany({
+    where: { profileId: me.id },
     include: {
       sets: { orderBy: { createdAt: "desc" }, include: { items: { orderBy: { position: "asc" } } } },
     },
@@ -21,7 +24,7 @@ export default async function Customers() {
     <div className="stack">
       <Link href="/" className="back">← Back</Link>
       <h1 style={{ margin: 0 }}>Customers</h1>
-      <Assistant />
+      <Assistant language={me.language} />
       {rows.length === 0 && <p className="empty">No customers yet.<br />Tap the mic and say a name and measurements.</p>}
       <ul className="list" style={{ marginTop: 0 }}>
         {rows.map(({ c, last, pending }) => (

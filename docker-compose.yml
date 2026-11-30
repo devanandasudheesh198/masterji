@@ -5,8 +5,9 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: "file:/data/masterji.db"
-      # optional: set WISPR_API_KEY in your shell or a .env file next to this one
+      # optional: set these in your shell or a .env file next to this one
       WISPR_API_KEY: "${WISPR_API_KEY:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
     volumes:
       # the notebook lives here, so it survives restarts and rebuilds
       - masterji-data:/data

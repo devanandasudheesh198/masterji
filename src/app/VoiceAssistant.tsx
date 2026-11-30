@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  applyEdit, getSets, listCustomers, markDelivered, pendingOrders, saveDraft, setValue,
+  applyEdit, getSets, listCustomers, markDelivered, pendingOrders, saveDraft, setLanguage, setValue,
   type CustomerDTO, type SetDTO,
 } from "./actions";
 import { answerOf, classify, isSkip, pickIndex, pickNumber, type Intent } from "@/lib/intent";
@@ -43,16 +43,21 @@ const last4 = (p: string | null) => (p ? ` · …${p.slice(-4)}` : "");
 export function VoiceAssistant({
   customer,
   useWispr,
+  useClaude,
+  language,
   showLangs = false,
 }: {
   customer?: CustomerDTO;
   useWispr: boolean;
+  useClaude: boolean;
+  language: string;
   showLangs?: boolean;
 }) {
   const router = useRouter();
 
   // ---- what the screen shows ----
-  const [lang, setLang] = useState<Lang>("en");
+  const initial = (LANGS.some((x) => x.code === language) ? language : "en") as Lang;
+  const [lang, setLang] = useState<Lang>(initial);
   const [active, setActive] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -67,7 +72,8 @@ export function VoiceAssistant({
 
   // ---- what the conversation remembers (refs, so long-running steps never see stale values) ----
   const listener = useRef(new Listener());
-  const langRef = useRef<Lang>("en");
+  const langRef = useRef<Lang>(initial);
+  const cacheRef = useRef(new Map<string, string>());
   const modeRef = useRef<Mode>("idle");
   const sessionRef = useRef(false);
   const draftRef = useRef<Draft | null>(null);
@@ -101,10 +107,55 @@ export function VoiceAssistant({
     return { name: s.customerName, garment: L2(s.garment), items: s.items.map((i) => ({ ...i, name: L2(i.name) })), fit: s.fit, dueOn: s.dueOn };
   };
 
+  /** English/Hindi come from the built-in wording; other languages are translated by Claude. */
+  async function localize(text: string): Promise<{ text: string; tts: string }> {
+    const l = L();
+    if (l.code === "en" || l.pack === "hi") return { text, tts: l.tts };
+    if (!useClaude) return { text, tts: "en-IN" };
+    const key = `${l.code}|${text}`;
+    const hit = cacheRef.current.get(key);
+    if (hit) return { text: hit, tts: l.tts };
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, lang: l.code }),
+      });
+      const data = await res.json();
+      if (res.ok && data.text) {
+        cacheRef.current.set(key, data.text);
+        return { text: data.text, tts: l.tts };
+      }
+    } catch {
+      /* fall through to English */
+    }
+    return { text, tts: "en-IN" };
+  }
+
+  /** Turn what was heard (any language) into plain keywords the rules understand. */
+  async function prep(h: Heard): Promise<Heard> {
+    if (!useClaude || langRef.current === "en") return h;
+    try {
+      const res = await fetch("/api/normalize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texts: [h.text, ...h.alts.slice(0, 2)] }),
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.texts) && data.texts[0]) {
+        return { text: data.texts[0], alts: data.texts.slice(1).filter((t: string) => t && t !== data.texts[0]), confidence: h.confidence };
+      }
+    } catch {
+      /* use the raw text */
+    }
+    return h;
+  }
+
   async function say(text: string) {
-    setSaid(text);
     setSpeaking(true);
-    await speak(text, L().tts);
+    const out = await localize(text);
+    setSaid(out.text);
+    await speak(out.text, out.tts);
     setSpeaking(false);
   }
   function endTransaction() {
@@ -137,7 +188,7 @@ export function VoiceAssistant({
           lang: L().stt,
           endMs: dictating ? 2600 : 1600,
           firstMs: 10_000,
-          wispr: useWispr ? { dictionary: [...customersRef.current.map((c) => c.name), ...KNOWN_WORDS] } : undefined,
+          wispr: useWispr ? { dictionary: [...customersRef.current.map((c) => c.name), ...KNOWN_WORDS], language: langRef.current } : undefined,
         });
         setListening(false);
         setBlocked(listener.current.blocked);
@@ -156,7 +207,7 @@ export function VoiceAssistant({
         }
         silences = 0;
         setHeard(h.text);
-        await handle(h);
+        await handle(await prep(h));
       }
     } finally {
       sessionRef.current = false;
@@ -545,15 +596,6 @@ export function VoiceAssistant({
 
   /* ================= wiring ================= */
   useEffect(() => {
-    let l: Lang = "en";
-    try {
-      const saved = localStorage.getItem("masterji.lang") as Lang | null;
-      l = saved && LANGS.some((x) => x.code === saved) ? saved : navigator.language.startsWith("hi") ? "hi" : "en";
-    } catch {
-      /* private mode */
-    }
-    langRef.current = l;
-    setLang(l);
     listener.current.onBlocked = () => setBlocked(true);
 
     const toggle = () => (sessionRef.current ? stopSession() : void runSession());
@@ -589,11 +631,7 @@ export function VoiceAssistant({
               onClick={() => {
                 langRef.current = x.code;
                 setLang(x.code);
-                try {
-                  localStorage.setItem("masterji.lang", x.code);
-                } catch {
-                  /* ignore */
-                }
+                void setLanguage(x.code); // remembered for this shop
               }}
             >
               {x.label}
