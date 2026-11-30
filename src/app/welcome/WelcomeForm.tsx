@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { signIn } from "../actions";
+import { sendCode, signIn } from "../actions";
 import { LANGS } from "@/lib/i18n";
 
 export function WelcomeForm() {
@@ -14,6 +14,8 @@ export function WelcomeForm() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMsg, setGpsMsg] = useState("");
   const [error, setError] = useState("");
+  const [step, setStep] = useState<"details" | "code">("details");
+  const [code, setCode] = useState("");
   const [busy, start] = useTransition();
 
   function useMyLocation() {
@@ -33,9 +35,42 @@ export function WelcomeForm() {
     e.preventDefault();
     setError("");
     start(async () => {
-      const res = await signIn({ phone, name, location, lat: coords?.lat, lng: coords?.lng, language });
+      if (step === "details") {
+        if (phone.replace(/\D/g, "").length < 10) return setError("Please write a 10 digit phone number.");
+        if (!name.trim()) return setError("Please write your name.");
+        if (!location.trim()) return setError("Please write your town or area.");
+        const r = await sendCode(phone);
+        if (!r.ok) return setError(r.error);
+        return setStep("code");
+      }
+      const res = await signIn({ phone, code, name, location, lat: coords?.lat, lng: coords?.lng, language });
       if (res?.error) setError(res.error); // on success the server redirects
     });
+  }
+
+  function resend() {
+    setError("");
+    start(async () => {
+      const r = await sendCode(phone);
+      setError(r.ok ? "A new code was sent." : r.error);
+    });
+  }
+
+  if (step === "code") {
+    return (
+      <form onSubmit={submit} className="stack">
+        <h2>We sent a code to {phone}</h2>
+        <div>
+          <label className="lbl" htmlFor="code">🔑 6 digit code from the SMS</label>
+          <input id="code" className="input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
+            style={{ letterSpacing: 8, textAlign: "center", fontSize: 32 }} value={code} onChange={(e) => setCode(e.target.value)} />
+        </div>
+        {error && <div className="error">{error}</div>}
+        <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>{busy ? "One moment…" : "Start →"}</button>
+        <button type="button" className="btn btn-small" onClick={resend} disabled={busy}>Send the code again</button>
+        <button type="button" className="btn btn-small" onClick={() => { setStep("details"); setCode(""); setError(""); }}>← Change phone number</button>
+      </form>
+    );
   }
 
   return (
@@ -69,9 +104,9 @@ export function WelcomeForm() {
 
       {error && <div className="error">{error}</div>}
       <button className="btn btn-go" style={{ minHeight: 84, fontSize: 26 }} disabled={busy}>
-        {busy ? "One moment…" : "Start →"}
+        {busy ? "One moment…" : "Send me a code →"}
       </button>
-      <p className="muted small">Already signed up? Write the same phone number to get back in.</p>
+      <p className="muted small">We will text you a code to check this number. Already signed up? Use the same number to get back in.</p>
     </form>
   );
 }

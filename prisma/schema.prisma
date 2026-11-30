@@ -62,3 +62,15 @@ model Measurement {
   value    Float
   position Int            @default(0)
 }
+
+// A one-time sign-in code sent by SMS. Only a hash is stored.
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([phone, createdAt])
+}

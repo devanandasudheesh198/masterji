@@ -19,13 +19,17 @@ npm run db:push && npm run db:seed
 npm run dev        # http://localhost:3000
 ```
 
-First screen is a one-time sign-in (language, phone, name, town). To see example data, sign in with phone **9000000000**; a new number starts an empty shop. `npm test` runs the logic tests.
+First screen is a one-time sign-in: language, phone, name, town, then a **6 digit code sent by SMS**. In the default demo mode no SMS is sent: the code is printed in the server log (`docker compose logs masterji`), and the demo phone **9000000000** always accepts **123456** and shows the example customers. Any other number starts an empty shop. `npm test` runs the logic tests.
 
 ### Voice needs
 
 - **Chrome (Android or desktop), on `localhost` or `https://`.** Allow the microphone when asked. Over plain `http://192.168…` the browser blocks the mic; use an https tunnel (e.g. `ngrok`) for phone demos. Some embedded preview panes block the mic too.
 - **Press Space twice** on any screen to start or stop talking.
 - No microphone? The on-screen **Yes / No / choice buttons** work during a conversation, and `window.masterjiHear("Anitha blouse waist 30")` in the browser console simulates speech for demos and tests.
+
+### Real SMS codes
+
+Set `SMS_PROVIDER` in `.env` to `twilio` (also `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`) or `msg91` (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`; India requires an approved DLT OTP template), and set `OTP_SECRET` to a long random text. Codes last 10 minutes, work once, allow 5 wrong tries, and a phone can ask for one every 30 seconds, 5 an hour. In production keep `SMS_PROVIDER` set to a real provider: **console mode is for demos only** (it prints codes in the log and has the 123456 demo number).
 
 ### Optional keys (put in `.env`)
 
@@ -61,9 +65,9 @@ Next.js · Prisma · SQLite · plain CSS · Vitest.
 
 ## Known limits (prototype)
 
-- **Sign-in is not secure:** anyone who knows a phone number can enter that shop. There is no SMS code. Fine for a demo, not for the open internet.
+- **SMS sending is untested against real providers.** The Twilio and MSG91 calls follow their docs but were not run (no accounts). The code check itself (wrong code rejected, right code signs in) was tested in console mode. Sessions are a random cookie kept for a year; there is no "log out everywhere".
 - Built-in number words cover English and Hindi/Marathi up to 60. Other languages rely on digits from the speech engine or on Claude (`ANTHROPIC_API_KEY`).
 - Hindi wording is written by hand; Claude's translations into the other six languages have not been checked by native speakers. Voices for those languages depend on the phone; if there is none, the reply is spoken in English.
-- Only one thing was tested with real audio: nothing. All conversation flows were tested with simulated speech, and the Wispr and Claude paths have not been run against the live APIs (no keys were available).
+- Nothing was tested with real audio. All conversation flows were tested with simulated speech, and the Wispr and Claude paths have not been run against the live APIs (no keys were available).
 - Measurements are in inches. One garment per dictation. Two customers with the same spelling are told apart by the last digits of the phone number.
 - Deploying over an existing database from an earlier version needs a fresh database (`Profile` was added).

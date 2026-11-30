@@ -6,6 +6,7 @@ import { rankCustomers } from "./match";
 import { flagUncertain } from "./uncertain";
 import { parseDay, isoLocal } from "./dates";
 import { en, hi } from "./i18n";
+import { codeMatches, hashCode, newCode } from "./otp";
 
 const m = (s: string) => Object.fromEntries(parseTranscript(s).measurements.map((x) => [x.name, x.value]));
 
@@ -104,4 +105,17 @@ describe("read-back", () => {
   const s = { name: "Anitha", garment: "Blouse", items: [{ name: "Shoulder", value: 14 }, { name: "Bust", value: 36 }, { name: "Waist", value: 30.5 }] };
   it("English", () => expect(en.confirm(s)).toBe("Anitha, Blouse. Shoulder 14, Bust 36, Waist 30 and a half. Save?"));
   it("Hindi", () => expect(hi.confirm(s)).toContain("कमर साढ़े 30"));
+});
+
+describe("sign-in codes", () => {
+  it("are 6 digits", () => {
+    for (let i = 0; i < 50; i++) expect(newCode()).toMatch(/^\d{6}$/);
+  });
+  it("only the right code for the right phone matches", () => {
+    const h = hashCode("9876543210", "042917");
+    expect(codeMatches("9876543210", "042917", h)).toBe(true);
+    expect(codeMatches("9876543210", " 042917 ", h)).toBe(true);
+    expect(codeMatches("9876543210", "042918", h)).toBe(false);
+    expect(codeMatches("9876543211", "042917", h)).toBe(false);
+  });
 });

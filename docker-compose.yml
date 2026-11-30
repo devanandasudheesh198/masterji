@@ -8,6 +8,13 @@ services:
       # optional: set these in your shell or a .env file next to this one
       WISPR_API_KEY: "${WISPR_API_KEY:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      SMS_PROVIDER: "${SMS_PROVIDER:-console}"
+      TWILIO_ACCOUNT_SID: "${TWILIO_ACCOUNT_SID:-}"
+      TWILIO_AUTH_TOKEN: "${TWILIO_AUTH_TOKEN:-}"
+      TWILIO_FROM: "${TWILIO_FROM:-}"
+      MSG91_AUTH_KEY: "${MSG91_AUTH_KEY:-}"
+      MSG91_TEMPLATE_ID: "${MSG91_TEMPLATE_ID:-}"
+      OTP_SECRET: "${OTP_SECRET:-}"
     volumes:
       # the notebook lives here, so it survives restarts and rebuilds
       - masterji-data:/data
