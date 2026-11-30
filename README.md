@@ -19,7 +19,7 @@ npm run db:push && npm run db:seed
 npm run dev        # http://localhost:3000
 ```
 
-First screen is a one-time sign-in: language, phone, name, town, then a **6 digit code sent by SMS**. **Out of the box no real SMS is sent** (that needs an SMS provider account, see below). In this default demo mode the code is shown on the sign-in screen itself (and printed in the server log), and the demo phone **9000000000** always accepts **123456** and shows the example customers. Any other number starts an empty shop. `npm test` runs the logic tests.
+First screen is a one-time sign-in: language, phone, name, town, then a **6 digit code sent by SMS**. **Out of the box no real SMS is sent** (that needs an SMS provider account, see below). In this default demo mode the code is shown on the sign-in screen itself (and printed in the server log). With `npm run dev`, the demo phone **9000000000** always accepts **123456** and shows the example customers; on a server (`npm start`, Docker, Fly) demo sign-in works only for numbers in `ALLOWED_PHONES` (see [DEPLOY.md](DEPLOY.md)). Any other number starts an empty shop. `npm test` runs the logic tests.
 
 ### Voice needs
 

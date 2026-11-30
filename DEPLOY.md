@@ -10,6 +10,16 @@ You get a free `https://<name>.fly.dev` address. The database lives on a Fly dis
    - **MSG91** (better for India): auth key and an approved **DLT OTP template** (the template text must contain `##OTP##`).
 3. Optional: `ANTHROPIC_API_KEY` (regional-language speech) and `WISPR_API_KEY`. The app works without both.
 
+## Option B: closed demo without SMS keys
+
+No SMS account yet? You can still put it online for a few trusted people. Only the phone numbers you list can sign in, and the sign-in code is shown on the screen (nothing is texted). Anyone who knows a listed number could get in, so share the URL carefully and move to real SMS before real customers use it.
+
+```bash
+fly secrets set ALLOW_DEMO_LOGIN=true ALLOWED_PHONES="9876543210,9123456789"
+```
+
+Skip the SMS `fly secrets set` line below in this case.
+
 ## Deploy
 
 ```bash

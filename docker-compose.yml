@@ -8,6 +8,7 @@ services:
       # local try-out only: example customers + demo sign-in. Never set these on a public server.
       SEED_DEMO: "true"
       ALLOW_DEMO_LOGIN: "true"
+      ALLOWED_PHONES: "${ALLOWED_PHONES:-9000000000}"
       # optional: set these in your shell or a .env file next to this one
       WISPR_API_KEY: "${WISPR_API_KEY:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
