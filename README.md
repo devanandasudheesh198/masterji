@@ -27,11 +27,15 @@ First screen is a one-time sign-in: language, phone, name, town, then a **6 digi
 - **Press Space twice** on any screen to start or stop talking.
 - No microphone? The on-screen **Yes / No / choice buttons** work during a conversation, and `window.masterjiHear("Anitha blouse waist 30")` in the browser console simulates speech for demos and tests.
 
-### Language of the screens
+### Language
 
-Choose any of the 8 languages (English, हिन्दी, मराठी, தமிழ், ಕನ್ನಡ, മലയാളം, తెలుగు, বাংলা) and every screen, button, message, date, weekday and measurement/garment name is in that language (`src/lib/ui.ts`, `ui-more.ts`, `names-more.ts`). Numbers stay as digits; customer names stay as the tailor said them.
+Pick one of 8 languages when you sign in (English, हिन्दी, मराठी, தமிழ், ಕನ್ನಡ, മലയാളം, తెలుగు, বাংলা). **Everything** is then in that language: every screen, button, error and date, the measurement/garment/weekday names, and the app's spoken replies together with the captions shown for them. No API key is needed for this. Change it any time with the **⚙️ Settings** button at the top of every screen: one tap on a language redraws the whole app. Numbers stay as digits; customer names stay as the tailor said them.
 
-**Please get a native speaker to read each language.** English and Hindi were hand-written; the other six were written by an AI and have not been reviewed, so some wording may sound odd to a tailor. Fixing a word is a one-line change in those files.
+Where it lives: `src/lib/ui.ts` + `ui-more.ts` (screens), `names-more.ts` (measurement/garment/day names), `i18n.ts` + `packs-more.ts` (spoken replies). Tests fail if any language shows English words or is missing a string.
+
+**Please get a native speaker to read each language.** English and Hindi were hand-written; the other six were written by an AI and have not been reviewed, so some wording may sound odd to a tailor. Fixing a word is a one-line change.
+
+**Voices:** the phone speaks replies with its own voice for that language. If the phone has none installed, Chrome may read the text badly: install the language's voice in Android settings.
 
 ### Real SMS codes
 
@@ -44,7 +48,7 @@ Set `SMS_PROVIDER` in `.env` to `twilio` (also `TWILIO_ACCOUNT_SID`, `TWILIO_AUT
 | Key | What it does | Without it |
 |---|---|---|
 | `WISPR_API_KEY` | [Wispr Flow](https://api-docs.wisprflow.ai/quickstart.md) does the speech-to-text (approved access only). The key stays on the server. | Browser speech recognition |
-| `ANTHROPIC_API_KEY` | Claude translates replies into Marathi, Tamil, Kannada, Malayalam, Telugu, Bengali, and converts what was said in any language into the keywords the app understands. | Those languages are answered in English; speech is only understood where it has digits or English/Hindi words |
+| `ANTHROPIC_API_KEY` | Claude converts what was *said* in any language into the keywords the app understands (number words, measurement names in Tamil, Telugu, etc.). It is not needed for anything the app *shows or says*. | Speech is understood only where it has digits or English/Hindi words |
 
 ## Deploy
 
@@ -69,9 +73,9 @@ Say a delivery day while dictating (*"… delivery Friday"* / *"shukrawar"*) to 
 | The conversation (state machine) | `src/app/VoiceAssistant.tsx` |
 | Speech in/out, Wispr recording | `src/lib/voice.ts` |
 | Words → fields: numbers, intents, names, dates, noise check | `src/lib/{numbers,parser,intent,match,dates,uncertain}.ts` |
-| Spoken wording (English, Hindi) | `src/lib/i18n.ts` |
+| Spoken wording, all 8 languages | `src/lib/i18n.ts`, `packs-more.ts` |
 | Sign-in and per-shop data | `src/lib/session.ts`, `src/middleware.ts`, `prisma/schema.prisma` |
-| Claude / Wispr routes | `src/app/api/{translate,normalize,transcribe}` |
+| Claude / Wispr routes | `src/app/api/{normalize,transcribe}` |
 
 Next.js · Prisma · SQLite · plain CSS · Vitest.
 
@@ -80,7 +84,7 @@ Next.js · Prisma · SQLite · plain CSS · Vitest.
 - **Demo sign-in is blocked in production** unless `ALLOW_DEMO_LOGIN=true`. API routes and sign-in are rate limited (in memory, one server).
 - **SMS sending is untested against real providers.** The Twilio and MSG91 calls follow their docs but were not run (no accounts). The code check itself (wrong code rejected, right code signs in) was tested in console mode. Sessions are a random cookie kept for a year; there is no "log out everywhere".
 - Built-in number words cover English and Hindi/Marathi up to 60. Other languages rely on digits from the speech engine or on Claude (`ANTHROPIC_API_KEY`).
-- Spoken replies in the six non-Hindi languages come from Claude at run time (needs `ANTHROPIC_API_KEY`) and, like the on-screen text, have not been reviewed by native speakers. Voices for those languages depend on the phone; if there is none, the reply is spoken in English.
+- Spoken replies and on-screen text in the six non-Hindi languages were written by an AI and have not been reviewed by native speakers.
 - Nothing was tested with real audio. All conversation flows were tested with simulated speech, and the Wispr and Claude paths have not been run against the live APIs (no keys were available).
 - Measurements are in inches. One garment per dictation. Two customers with the same spelling are told apart by the last digits of the phone number.
 - Deploying over an existing database from an earlier version needs a fresh database (`Profile` was added).

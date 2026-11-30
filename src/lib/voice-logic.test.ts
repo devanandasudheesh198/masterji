@@ -5,7 +5,8 @@ import { classify, answerOf, pickIndex, pickNumber } from "./intent";
 import { rankCustomers } from "./match";
 import { flagUncertain } from "./uncertain";
 import { parseDay, isoLocal } from "./dates";
-import { en, hi } from "./i18n";
+import { en, hi, LANGS, label, packFor, type Lang } from "./i18n";
+import { ui } from "./ui";
 import { codeMatches, hashCode, newCode } from "./otp";
 
 const m = (s: string) => Object.fromEntries(parseTranscript(s).measurements.map((x) => [x.name, x.value]));
@@ -118,4 +119,30 @@ describe("sign-in codes", () => {
     expect(codeMatches("9876543210", "042918", h)).toBe(false);
     expect(codeMatches("9876543211", "042917", h)).toBe(false);
   });
+});
+
+describe("every language speaks and writes only its own words", () => {
+  const set = (lang: Lang) => ({
+    name: "Anitha",
+    garment: label(lang, "Blouse"),
+    items: ["Shoulder", "Bust", "Waist"].map((k, i) => ({ name: label(lang, k), value: [14, 36, 30.5][i] })),
+    fit: label(lang, "Slim fit"),
+    dueOn: "2026-12-04",
+  });
+  for (const l of LANGS.filter((x) => x.code !== "en")) {
+    it(`${l.code}: no English in the read-back`, () => {
+      const p = packFor(l.code);
+      const texts = [p.confirm(set(l.code), "9876543210"), p.saved(set(l.code)), p.edited(set(l.code)), p.askWhich(label(l.code, "Waist"), [30, 36]),
+        p.pickCustomer(["Anitha", "Anita"], true), p.pendingList("2026-12-04", [{ name: "Anitha", garment: label(l.code, "Blouse"), dueOn: null }]),
+        p.noSets("Anitha"), p.delivered("Anitha", label(l.code, "Blouse")), ...Object.values(p.say)];
+      for (const t of texts) expect(t.replace(/Anitha|Anita/g, "")).not.toMatch(/[A-Za-z]/);
+    });
+    it(`${l.code}: every on-screen string exists and is not English`, () => {
+      const t = ui(l.code);
+      const en = ui("en");
+      for (const k of Object.keys(en) as (keyof typeof en)[]) {
+        if (typeof en[k] === "string") expect(t[k], String(k)).not.toBe(en[k]);
+      }
+    });
+  }
 });

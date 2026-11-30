@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { getProfile } from "@/lib/session";
-import { signOut } from "./actions";
 import { ui } from "@/lib/ui";
 import { HotkeyListener } from "./HotkeyListener";
 
@@ -21,9 +20,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="top-inner">
             <Link href="/">📏 Masterji</Link>
             {me && (
-              <form action={signOut} style={{ marginLeft: "auto" }}>
-                <button className="chip" style={{ minHeight: 40, fontSize: 16 }} title={`${me.name} · ${me.location}`}>{me.name.split(" ")[0]} · {ui(me.language).signOut}</button>
-              </form>
+              <Link href="/settings" className="chip" style={{ marginLeft: "auto", minHeight: 44, fontSize: 17, display: "inline-flex", alignItems: "center" }}>
+                ⚙️ {ui(me.language).settings}
+              </Link>
             )}
           </div>
         </header>

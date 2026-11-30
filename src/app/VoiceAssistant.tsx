@@ -74,7 +74,6 @@ export function VoiceAssistant({
   // ---- what the conversation remembers (refs, so long-running steps never see stale values) ----
   const listener = useRef(new Listener());
   const langRef = useRef<Lang>(initial);
-  const cacheRef = useRef(new Map<string, string>());
   const modeRef = useRef<Mode>("idle");
   const sessionRef = useRef(false);
   const draftRef = useRef<Draft | null>(null);
@@ -108,31 +107,6 @@ export function VoiceAssistant({
     return { name: s.customerName, garment: L2(s.garment), items: s.items.map((i) => ({ ...i, name: L2(i.name) })), fit: s.fit, dueOn: s.dueOn };
   };
 
-  /** English/Hindi come from the built-in wording; other languages are translated by Claude. */
-  async function localize(text: string): Promise<{ text: string; tts: string }> {
-    const l = L();
-    if (l.code === "en" || l.pack === "hi") return { text, tts: l.tts };
-    if (!useClaude) return { text, tts: "en-IN" };
-    const key = `${l.code}|${text}`;
-    const hit = cacheRef.current.get(key);
-    if (hit) return { text: hit, tts: l.tts };
-    try {
-      const res = await fetch("/api/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, lang: l.code }),
-      });
-      const data = await res.json();
-      if (res.ok && data.text) {
-        cacheRef.current.set(key, data.text);
-        return { text: data.text, tts: l.tts };
-      }
-    } catch {
-      /* fall through to English */
-    }
-    return { text, tts: "en-IN" };
-  }
-
   /** Turn what was heard (any language) into plain keywords the rules understand. */
   async function prep(h: Heard): Promise<Heard> {
     if (!useClaude || langRef.current === "en") return h;
@@ -153,10 +127,9 @@ export function VoiceAssistant({
   }
 
   async function say(text: string) {
+    setSaid(text);
     setSpeaking(true);
-    const out = await localize(text);
-    setSaid(out.text);
-    await speak(out.text, out.tts);
+    await speak(text, L().tts);
     setSpeaking(false);
   }
   function endTransaction() {
@@ -309,7 +282,7 @@ export function VoiceAssistant({
       ...(allowNew ? [{ label: ui(langRef.current).newCustomer, sub: "" }] : []),
     ]);
     setMode("pick");
-    await say(P().pickCustomer(options.map((o) => o.name + (o.phone ? `, phone ending ${o.phone.slice(-2)}` : "")), allowNew));
+    await say(P().pickCustomer(options.map((o) => o.name + (o.phone ? `, ${P().phoneEnding(o.phone.slice(-2))}` : "")), allowNew));
   }
 
   async function handlePick(h: Heard) {

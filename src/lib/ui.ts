@@ -6,6 +6,7 @@ import { bn, kn, ml, mr, ta, te } from "./ui-more";
  */
 const en = {
   signOut: "Sign out",
+  settings: "Settings", chooseLanguage: "Choose your language", yourShop: "Your shop", notFound: "We could not find that page.",
   allCustomers: "All customers",
   customers: "Customers",
   back: "← Back",
@@ -79,6 +80,7 @@ const en = {
 
 const hi: typeof en = {
   signOut: "लॉग आउट",
+  settings: "सेटिंग्स", chooseLanguage: "अपनी भाषा चुनिए", yourShop: "आपकी दुकान", notFound: "वो पेज नहीं मिला।",
   allCustomers: "सभी ग्राहक",
   customers: "ग्राहक",
   back: "← वापस",

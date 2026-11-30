@@ -1,24 +1,22 @@
 import { dayName } from "./dates";
 import { NAMES } from "./names-more";
+import { MORE_PACKS } from "./packs-more";
 
 export type Lang = "en" | "hi" | "mr" | "ta" | "kn" | "ml" | "te" | "bn";
 
 /**
- * stt = language the speech engine listens for.
- * tts = voice used to speak replies in that language.
- * pack = built-in reply wording. English and Hindi are written by hand. For the
- * other six languages the English reply is translated by Claude at run time
- * (see /api/translate); without an Anthropic key they are spoken in English.
+ * stt = language the speech engine listens for; tts = voice used to speak replies.
+ * Spoken replies and on-screen captions exist in all 8 languages (this file and packs-more.ts).
  */
-export const LANGS: { code: Lang; label: string; stt: string; tts: string; pack: "en" | "hi" }[] = [
-  { code: "en", label: "English", stt: "en-IN", tts: "en-IN", pack: "en" },
-  { code: "hi", label: "हिन्दी", stt: "hi-IN", tts: "hi-IN", pack: "hi" },
-  { code: "mr", label: "मराठी", stt: "mr-IN", tts: "mr-IN", pack: "en" },
-  { code: "ta", label: "தமிழ்", stt: "ta-IN", tts: "ta-IN", pack: "en" },
-  { code: "kn", label: "ಕನ್ನಡ", stt: "kn-IN", tts: "kn-IN", pack: "en" },
-  { code: "ml", label: "മലയാളം", stt: "ml-IN", tts: "ml-IN", pack: "en" },
-  { code: "te", label: "తెలుగు", stt: "te-IN", tts: "te-IN", pack: "en" },
-  { code: "bn", label: "বাংলা", stt: "bn-IN", tts: "bn-IN", pack: "en" },
+export const LANGS: { code: Lang; label: string; stt: string; tts: string }[] = [
+  { code: "en", label: "English", stt: "en-IN", tts: "en-IN" },
+  { code: "hi", label: "हिन्दी", stt: "hi-IN", tts: "hi-IN" },
+  { code: "mr", label: "मराठी", stt: "mr-IN", tts: "mr-IN" },
+  { code: "ta", label: "தமிழ்", stt: "ta-IN", tts: "ta-IN" },
+  { code: "kn", label: "ಕನ್ನಡ", stt: "kn-IN", tts: "kn-IN" },
+  { code: "ml", label: "മലയാളം", stt: "ml-IN", tts: "ml-IN" },
+  { code: "te", label: "తెలుగు", stt: "te-IN", tts: "te-IN" },
+  { code: "bn", label: "বাংলা", stt: "bn-IN", tts: "bn-IN" },
 ];
 
 export type SetLike = {
@@ -62,6 +60,7 @@ export interface Pack {
   pendingList(day: string | null, rows: { name: string; garment: string; dueOn: string | null }[]): string;
   delivered(name: string, garment: string): string;
   nothingToDeliver(name: string): string;
+  phoneEnding(lastDigits: string): string;
 }
 
 const num = {
@@ -143,6 +142,7 @@ export const en: Pack = {
     rows.map((r) => `${r.name}, ${r.garment}${!d && r.dueOn ? `, due ${dayName(r.dueOn, "en")}` : ""}`).join(". ") + ".",
   delivered: (n, g) => `Marked delivered. ${n}, ${g}.`,
   nothingToDeliver: (n) => `${n} has nothing pending to deliver.`,
+  phoneEnding: (d) => `phone ending ${d}`,
 };
 
 export const hi: Pack = {
@@ -193,11 +193,10 @@ export const hi: Pack = {
     rows.map((r) => `${r.name}, ${hiL(r.garment)}${!d && r.dueOn ? `, ${dayName(r.dueOn, "hi")}` : ""}`).join("। ") + "।",
   delivered: (n, g) => `डिलीवर किया गया। ${n}, ${hiL(g)}।`,
   nothingToDeliver: (n) => `${n} का कुछ डिलीवर करना बाकी नहीं है।`,
+  phoneEnding: (d) => `फ़ोन के आख़िरी अंक ${d}`,
 };
 
-export const packFor = (lang: Lang): Pack => (LANGS.find((l) => l.code === lang)?.pack === "hi" ? hi : en);
-/** Name shown on screen (all languages). */
-export const label = (lang: Lang, key: string): string =>
-  lang === "hi" ? hiL(key) : (NAMES[lang]?.[key] ?? key);
-/** Name inside a spoken sentence: Hindi words only for Hindi; other languages are spoken as English then translated. */
-export const spokenLabel = (lang: Lang, key: string): string => (packFor(lang) === hi ? hiL(key) : key);
+export const packFor = (lang: Lang): Pack => (lang === "hi" ? hi : (MORE_PACKS[lang] ?? en));
+/** Name of a measurement, garment or fit in the chosen language (screen and speech). */
+export const label = (lang: Lang, key: string): string => (lang === "hi" ? hiL(key) : (NAMES[lang]?.[key] ?? key));
+export const spokenLabel = label;

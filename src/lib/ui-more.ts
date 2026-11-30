@@ -7,7 +7,8 @@ import type { UI } from "./ui";
  * no key is missing.
  */
 export const mr: UI = {
-  signOut: "लॉग आउट", allCustomers: "सर्व ग्राहक", customers: "ग्राहक", back: "← मागे", backCustomers: "← ग्राहक",
+  signOut: "लॉग आउट",
+  settings: "सेटिंग्ज", chooseLanguage: "तुमची भाषा निवडा", yourShop: "तुमचे दुकान", notFound: "ते पेज सापडले नाही.", allCustomers: "सर्व ग्राहक", customers: "ग्राहक", back: "← मागे", backCustomers: "← ग्राहक",
   welcomeTitle: "मास्टरजीमध्ये आपले स्वागत आहे",
   welcomeSub: "तुमच्या दुकानाबद्दल फक्त एकदा सांगा. यानंतर फक्त बोलायचे आहे.",
   language: "भाषा", phone: "फोन नंबर", phonePh: "10 अंकी नंबर", yourName: "तुमचे नाव", town: "गाव किंवा परिसर",
@@ -36,7 +37,8 @@ export const mr: UI = {
 };
 
 export const ta: UI = {
-  signOut: "வெளியேறு", allCustomers: "அனைத்து வாடிக்கையாளர்கள்", customers: "வாடிக்கையாளர்கள்", back: "← பின்", backCustomers: "← வாடிக்கையாளர்கள்",
+  signOut: "வெளியேறு",
+  settings: "அமைப்புகள்", chooseLanguage: "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்", yourShop: "உங்கள் கடை", notFound: "அந்தப் பக்கம் கிடைக்கவில்லை.", allCustomers: "அனைத்து வாடிக்கையாளர்கள்", customers: "வாடிக்கையாளர்கள்", back: "← பின்", backCustomers: "← வாடிக்கையாளர்கள்",
   welcomeTitle: "மாஸ்டர்ஜிக்கு வரவேற்கிறோம்",
   welcomeSub: "உங்கள் கடையைப் பற்றி ஒரு முறை மட்டும் சொல்லுங்கள். இனி பேசினால் போதும்.",
   language: "மொழி", phone: "தொலைபேசி எண்", phonePh: "10 இலக்க எண்", yourName: "உங்கள் பெயர்", town: "ஊர் அல்லது பகுதி",
@@ -65,7 +67,8 @@ export const ta: UI = {
 };
 
 export const kn: UI = {
-  signOut: "ಲಾಗ್ ಔಟ್", allCustomers: "ಎಲ್ಲಾ ಗ್ರಾಹಕರು", customers: "ಗ್ರಾಹಕರು", back: "← ಹಿಂದೆ", backCustomers: "← ಗ್ರಾಹಕರು",
+  signOut: "ಲಾಗ್ ಔಟ್",
+  settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", chooseLanguage: "ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆರಿಸಿ", yourShop: "ನಿಮ್ಮ ಅಂಗಡಿ", notFound: "ಆ ಪುಟ ಸಿಗಲಿಲ್ಲ.", allCustomers: "ಎಲ್ಲಾ ಗ್ರಾಹಕರು", customers: "ಗ್ರಾಹಕರು", back: "← ಹಿಂದೆ", backCustomers: "← ಗ್ರಾಹಕರು",
   welcomeTitle: "ಮಾಸ್ಟರ್‌ಜಿಗೆ ಸ್ವಾಗತ",
   welcomeSub: "ನಿಮ್ಮ ಅಂಗಡಿಯ ಬಗ್ಗೆ ಒಮ್ಮೆ ಮಾತ್ರ ಹೇಳಿ. ಇನ್ನು ಮುಂದೆ ಮಾತನಾಡಿದರೆ ಸಾಕು.",
   language: "ಭಾಷೆ", phone: "ಫೋನ್ ಸಂಖ್ಯೆ", phonePh: "10 ಅಂಕಿಯ ಸಂಖ್ಯೆ", yourName: "ನಿಮ್ಮ ಹೆಸರು", town: "ಊರು ಅಥವಾ ಪ್ರದೇಶ",
@@ -94,7 +97,8 @@ export const kn: UI = {
 };
 
 export const ml: UI = {
-  signOut: "ലോഗ് ഔട്ട്", allCustomers: "എല്ലാ ഉപഭോക്താക്കളും", customers: "ഉപഭോക്താക്കൾ", back: "← പിന്നോട്ട്", backCustomers: "← ഉപഭോക്താക്കൾ",
+  signOut: "ലോഗ് ഔട്ട്",
+  settings: "ക്രമീകരണങ്ങൾ", chooseLanguage: "നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക", yourShop: "നിങ്ങളുടെ കട", notFound: "ആ പേജ് കണ്ടെത്താനായില്ല.", allCustomers: "എല്ലാ ഉപഭോക്താക്കളും", customers: "ഉപഭോക്താക്കൾ", back: "← പിന്നോട്ട്", backCustomers: "← ഉപഭോക്താക്കൾ",
   welcomeTitle: "മാസ്റ്റർജിയിലേക്ക് സ്വാഗതം",
   welcomeSub: "നിങ്ങളുടെ കടയെക്കുറിച്ച് ഒരു തവണ മാത്രം പറയൂ. ഇനി സംസാരിച്ചാൽ മതി.",
   language: "ഭാഷ", phone: "ഫോൺ നമ്പർ", phonePh: "10 അക്ക നമ്പർ", yourName: "നിങ്ങളുടെ പേര്", town: "സ്ഥലം അല്ലെങ്കിൽ പ്രദേശം",
@@ -123,7 +127,8 @@ export const ml: UI = {
 };
 
 export const te: UI = {
-  signOut: "లాగ్ అవుట్", allCustomers: "అందరు కస్టమర్లు", customers: "కస్టమర్లు", back: "← వెనుకకు", backCustomers: "← కస్టమర్లు",
+  signOut: "లాగ్ అవుట్",
+  settings: "సెట్టింగ్‌లు", chooseLanguage: "మీ భాషను ఎంచుకోండి", yourShop: "మీ షాప్", notFound: "ఆ పేజీ దొరకలేదు.", allCustomers: "అందరు కస్టమర్లు", customers: "కస్టమర్లు", back: "← వెనుకకు", backCustomers: "← కస్టమర్లు",
   welcomeTitle: "మాస్టర్‌జీకి స్వాగతం",
   welcomeSub: "మీ షాప్ గురించి ఒక్కసారి చెప్పండి. ఇకపై మాట్లాడితే చాలు.",
   language: "భాష", phone: "ఫోన్ నంబర్", phonePh: "10 అంకెల నంబర్", yourName: "మీ పేరు", town: "ఊరు లేదా ప్రాంతం",
@@ -152,7 +157,8 @@ export const te: UI = {
 };
 
 export const bn: UI = {
-  signOut: "লগ আউট", allCustomers: "সব গ্রাহক", customers: "গ্রাহক", back: "← পিছনে", backCustomers: "← গ্রাহক",
+  signOut: "লগ আউট",
+  settings: "সেটিংস", chooseLanguage: "আপনার ভাষা বাছুন", yourShop: "আপনার দোকান", notFound: "সেই পাতাটি পাওয়া যায়নি।", allCustomers: "সব গ্রাহক", customers: "গ্রাহক", back: "← পিছনে", backCustomers: "← গ্রাহক",
   welcomeTitle: "মাস্টারজিতে স্বাগতম",
   welcomeSub: "আপনার দোকান সম্পর্কে শুধু একবার বলুন। এরপর শুধু কথা বললেই হবে।",
   language: "ভাষা", phone: "ফোন নম্বর", phonePh: "10 সংখ্যার নম্বর", yourName: "আপনার নাম", town: "শহর বা এলাকা",
