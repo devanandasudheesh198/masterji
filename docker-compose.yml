@@ -1,0 +1,14 @@
+services:
+  masterji:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "file:/data/masterji.db"
+    volumes:
+      # the notebook lives here, so it survives restarts and rebuilds
+      - masterji-data:/data
+    restart: unless-stopped
+
+volumes:
+  masterji-data:
