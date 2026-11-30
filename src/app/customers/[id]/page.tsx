@@ -2,50 +2,48 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatDate, formatValue } from "@/lib/format";
+import { dayName } from "@/lib/dates";
+import { Assistant } from "../../Assistant";
 import { DeleteButton } from "./DeleteButton";
+import { ReadButton } from "./ReadButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+// Screen 3 of 3: Customer card. Every past measurement set, by date and garment.
+export default async function CustomerCard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const customer = await db.customer.findUnique({
     where: { id },
-    include: {
-      sets: { orderBy: { createdAt: "desc" }, include: { items: { orderBy: { position: "asc" } } } },
-    },
+    include: { sets: { orderBy: { createdAt: "desc" }, include: { items: { orderBy: { position: "asc" } } } } },
   });
   if (!customer) notFound();
 
-  // the newest page for each garment gets a "Latest" sticker
-  const latestIds = new Set<string>();
+  const latest = new Set<string>();
   const seen = new Set<string>();
-  for (const s of customer.sets) {
-    if (!seen.has(s.garment)) {
-      seen.add(s.garment);
-      latestIds.add(s.id);
-    }
-  }
+  for (const s of customer.sets) if (!seen.has(s.garment)) (seen.add(s.garment), latest.add(s.id));
 
   return (
-    <div>
-      <Link href="/" className="back">← All customers</Link>
-      <h1>{customer.name}</h1>
-      <Link href={`/new?customer=${customer.id}`} className="btn btn-mic">
-        <span style={{ fontSize: 34 }}>🎤</span> Add measurements for {customer.name.split(" ")[0]}
-      </Link>
+    <div className="stack">
+      <Link href="/customers" className="back">← Customers</Link>
+      <div>
+        <h1 style={{ margin: 0 }}>{customer.name}</h1>
+        {customer.phone && <a href={`tel:${customer.phone}`} className="muted" style={{ fontSize: 22 }}>📞 {customer.phone}</a>}
+      </div>
+      <Assistant customer={{ id: customer.id, name: customer.name, phone: customer.phone }} />
 
       {customer.sets.length === 0 && <p className="empty">Nothing written yet.</p>}
-
       {customer.sets.map((s) => (
-        <article key={s.id} className="set">
+        <article key={s.id} className="set" style={{ marginTop: 0 }}>
           <div className="set-head">
             <div>
               <span className="set-garment">{s.garment}</span>
-              {latestIds.has(s.id) && <span className="tag">Latest</span>}
+              {latest.has(s.id) && <span className="tag">Latest</span>}
             </div>
             <div className="muted small">{formatDate(s.createdAt)}</div>
           </div>
-          {s.fit && <div className="muted">{s.fit}</div>}
+          <div className="muted">
+            {[s.fit, s.dueOn ? (s.delivered ? "✔ delivered" : `⏳ due ${dayName(s.dueOn, "en")}`) : ""].filter(Boolean).join(" · ")}
+          </div>
           <div className="grid">
             {s.items.map((i) => (
               <div key={i.id} className="cell">
@@ -54,12 +52,21 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 14 }}>
+          <div className="chips" style={{ marginTop: 14 }}>
+            <ReadButton
+              set={{
+                name: customer.name,
+                garment: s.garment,
+                items: s.items.map((i) => ({ name: i.name, value: i.value })),
+                fit: s.fit,
+                dueOn: s.dueOn,
+              }}
+            />
             <DeleteButton id={s.id} customerId={customer.id} />
           </div>
         </article>
       ))}
-      <p className="muted small" style={{ marginTop: 20 }}>All measurements are in inches.</p>
+      <p className="muted small">All measurements are in inches.</p>
     </div>
   );
 }

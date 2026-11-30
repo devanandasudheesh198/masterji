@@ -124,3 +124,16 @@ label.lbl { display: block; font-weight: 800; margin: 18px 0 6px; font-size: 20p
 .keyhint { display: none; margin: 0; text-align: center; color: var(--muted); font-size: 17px; }
 @media (hover: hover) and (pointer: fine) { .keyhint { display: block; } }
 kbd { border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 8px; padding: 0 8px; background: #fff; font: inherit; font-weight: 800; color: var(--ink); }
+
+/* voice assistant */
+.assist { display: flex; flex-direction: column; gap: 14px; }
+.langs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.langs .chip { white-space: nowrap; min-height: 46px; font-size: 18px; }
+.mic.talk { background: var(--go); }
+.bubble { border-radius: 16px; padding: 12px 14px; font-size: 21px; }
+.bubble.said { background: #fff8e0; border: 2px solid var(--tape); font-weight: 600; }
+.bubble.heard { background: #fff; border: 2px dashed var(--line); color: var(--muted); }
+.choices { display: grid; gap: 10px; }
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cell.unsure { background: #fff1c2; outline: 3px solid var(--tape); }
+.assist .mic { width: 150px; height: 150px; font-size: 64px; }

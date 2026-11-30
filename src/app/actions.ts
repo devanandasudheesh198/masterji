@@ -5,47 +5,156 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { nameKey } from "@/lib/format";
 
-export type SaveInput = {
+export type SetDTO = {
+  id: string;
+  customerId: string;
   customerName: string;
+  phone: string | null;
   garment: string;
   fit: string;
+  dueOn: string | null;
+  delivered: boolean;
+  createdAt: string;
+  items: { name: string; value: number }[];
+};
+export type CustomerDTO = { id: string; name: string; phone: string | null };
+
+const include = { customer: true, items: { orderBy: { position: "asc" as const } } };
+type Row = Awaited<ReturnType<typeof db.measurementSet.findFirst<{ include: typeof include }>>>;
+
+function toDTO(s: NonNullable<Row>): SetDTO {
+  return {
+    id: s.id,
+    customerId: s.customerId,
+    customerName: s.customer.name,
+    phone: s.customer.phone,
+    garment: s.garment,
+    fit: s.fit,
+    dueOn: s.dueOn,
+    delivered: s.delivered,
+    createdAt: s.createdAt.toISOString(),
+    items: s.items.map((i) => ({ name: i.name, value: i.value })),
+  };
+}
+
+export async function listCustomers(): Promise<CustomerDTO[]> {
+  const rows = await db.customer.findMany({ select: { id: true, name: true, phone: true } });
+  return rows;
+}
+
+/** Newest first. With a garment, only that garment. */
+export async function getSets(customerId: string, garment?: string): Promise<SetDTO[]> {
+  const rows = await db.measurementSet.findMany({
+    where: { customerId, ...(garment ? { garment } : {}) },
+    orderBy: { createdAt: "desc" },
+    include,
+  });
+  return rows.map(toDTO);
+}
+
+export type SaveInput = {
+  customerId?: string;
+  newName?: string;
+  phone?: string;
+  garment: string;
+  fit: string;
+  dueOn: string | null;
   transcript: string;
   measurements: { name: string; value: number }[];
 };
 
-export async function saveMeasurement(input: SaveInput): Promise<{ error: string }> {
-  const name = input.customerName.trim().replace(/\s+/g, " ");
-  const garment = input.garment.trim();
-  const items = input.measurements.filter(
-    (m) => m.name.trim() && Number.isFinite(m.value) && m.value > 0 && m.value < 200,
-  );
-  if (!name) return { error: "Please write the customer's name." };
-  if (!garment) return { error: "Please choose what is being stitched (shirt, pant ...)." };
-  if (items.length === 0) return { error: "Please add at least one measurement." };
+export async function saveDraft(input: SaveInput): Promise<{ ok: true; set: SetDTO } | { ok: false; error: string }> {
+  const items = input.measurements.filter((m) => m.name && Number.isFinite(m.value) && m.value > 0 && m.value < 200);
+  if (!input.garment) return { ok: false, error: "garment" };
+  if (items.length === 0) return { ok: false, error: "measurements" };
 
-  const key = nameKey(name);
-  const customer = await db.customer.upsert({
-    where: { nameKey: key },
-    update: {},
-    create: { name, nameKey: key },
-  });
-  await db.measurementSet.create({
+  let customerId = input.customerId;
+  if (!customerId) {
+    const name = (input.newName ?? "").trim().replace(/\s+/g, " ");
+    if (!name) return { ok: false, error: "name" };
+    const c = await db.customer.create({ data: { name, nameKey: nameKey(name), phone: input.phone || null } });
+    customerId = c.id;
+  } else if (input.phone) {
+    await db.customer.update({ where: { id: customerId }, data: { phone: input.phone } });
+  }
+  const set = await db.measurementSet.create({
     data: {
-      customerId: customer.id,
-      garment,
-      fit: input.fit.trim(),
+      customerId,
+      garment: input.garment,
+      fit: input.fit,
+      dueOn: input.dueOn,
       transcript: input.transcript.slice(0, 1000),
       items: { create: items.map((m, position) => ({ name: m.name, value: m.value, position })) },
     },
+    include,
   });
-  revalidatePath("/");
-  redirect(`/customers/${customer.id}`);
+  revalidatePath("/", "layout");
+  return { ok: true, set: toDTO(set) };
+}
+
+/**
+ * "change Anitha's waist to 31": picks the newest set that has that measurement
+ * (restricted to a garment if one was said) and updates it. Returns the previous
+ * value so the change can be undone.
+ */
+export async function applyEdit(input: {
+  customerId: string;
+  garment?: string;
+  name: string;
+  value: number;
+}): Promise<{ ok: false } | { ok: true; set: SetDTO; previous: number | null }> {
+  const sets = await db.measurementSet.findMany({
+    where: { customerId: input.customerId, ...(input.garment ? { garment: input.garment } : {}) },
+    orderBy: { createdAt: "desc" },
+    include,
+  });
+  if (sets.length === 0) return { ok: false };
+  const target = sets.find((s) => s.items.some((i) => i.name === input.name)) ?? sets[0];
+  return { ok: true, ...(await setValue(target.id, input.name, input.value)) };
+}
+
+/** value null removes the measurement (used by undo when it was newly added). */
+export async function setValue(setId: string, name: string, value: number | null) {
+  const existing = await db.measurement.findFirst({ where: { setId, name } });
+  const previous = existing?.value ?? null;
+  if (value === null) {
+    if (existing) await db.measurement.delete({ where: { id: existing.id } });
+  } else if (existing) {
+    await db.measurement.update({ where: { id: existing.id }, data: { value } });
+  } else {
+    const count = await db.measurement.count({ where: { setId } });
+    await db.measurement.create({ data: { setId, name, value, position: count } });
+  }
+  const set = await db.measurementSet.findUniqueOrThrow({ where: { id: setId }, include });
+  revalidatePath("/", "layout");
+  return { set: toDTO(set), previous };
+}
+
+/** Orders that are due and not yet delivered. With a day, only that day. */
+export async function pendingOrders(day?: string): Promise<SetDTO[]> {
+  const rows = await db.measurementSet.findMany({
+    where: { delivered: false, dueOn: day ? day : { not: null } },
+    orderBy: [{ dueOn: "asc" }, { createdAt: "asc" }],
+    include,
+  });
+  return rows.map(toDTO);
+}
+
+export async function markDelivered(customerId: string, garment?: string): Promise<SetDTO | null> {
+  const s = await db.measurementSet.findFirst({
+    where: { customerId, delivered: false, ...(garment ? { garment } : {}) },
+    orderBy: [{ dueOn: "asc" }, { createdAt: "desc" }],
+  });
+  if (!s) return null;
+  const done = await db.measurementSet.update({ where: { id: s.id }, data: { delivered: true }, include });
+  revalidatePath("/", "layout");
+  return toDTO(done);
 }
 
 export async function deleteSet(formData: FormData) {
   const id = String(formData.get("id"));
   const customerId = String(formData.get("customerId"));
   await db.measurementSet.deleteMany({ where: { id, customerId } });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   redirect(`/customers/${customerId}`);
 }

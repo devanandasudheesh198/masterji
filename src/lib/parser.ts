@@ -8,6 +8,8 @@
  * the tailor fixes it on the review screen.
  */
 
+import { normalizeNumbers } from "./numbers";
+
 export type ParsedMeasurement = { name: string; value: number };
 export type ParsedRecord = {
   customerName: string;
@@ -30,7 +32,7 @@ const MEASUREMENT_WORDS: Record<string, string[]> = {
   Bottom: ["bottom", "mohri", "moharee", "ghera", "मोहरी", "घेरा"],
   Armhole: ["armhole", "armholes"],
   Inseam: ["inseam", "inside"],
-  Bust: ["bust"],
+  Bust: ["bust", "बस्ट"],
 };
 
 const GARMENT_WORDS: Record<string, string[]> = {
@@ -60,7 +62,9 @@ const FILLER = new Set([
   "is", "are", "hai", "hain", "ka", "ki", "ke", "ko", "of", "to", "at", "the", "a", "an",
   "and", "aur", "size", "inch", "inches", "ich", "number", "no", "naap", "nap", "measurement",
   "measurements", "for", "customer", "name", "naam", "liye", "new", "hello", "take", "add",
-  "record", "ji", "bhai", "sir", "uncle", "fit", "ek", "wala", "wale",
+  "record", "ji", "bhai", "sir", "uncle", "fit", "ek", "wala", "wale", "s", "show", "read",
+  "batao", "dikhao", "bolo", "open", "dekho", "please", "mujhe", "what", "whats", "me", "change",
+  "update", "set", "badal", "badlo", "make", "pending", "delivered", "my",
 ]);
 
 function invert(map: Record<string, string[]>): Map<string, string> {
@@ -78,7 +82,7 @@ export const MEASUREMENT_NAMES = Object.keys(MEASUREMENT_WORDS).filter(
 export const GARMENT_NAMES = Object.keys(GARMENT_WORDS);
 
 function normalise(text: string): string {
-  let t = text.toLowerCase();
+  let t = normalizeNumbers(text, (w) => MEASURE.has(w));
   t = t.replace(/½/g, " 1/2").replace(/¼/g, " 1/4").replace(/¾/g, " 3/4");
   t = t.replace(/arm\s+hole/g, "armhole");
   // "16 and a half", "16 1/2", "16 point 5"  ->  16.5
@@ -202,3 +206,9 @@ export function parseTranscript(transcript: string): ParsedRecord {
     measurements,
   };
 }
+
+/** Every spelling we understand, for hints to the speech engine. */
+export const KNOWN_WORDS = [...MEASURE.keys(), ...GARMENT.keys()].filter((w) => /^[a-z]+$/.test(w));
+export const isGarmentWord = (w: string) => GARMENT.has(w);
+export const garmentOf = (w: string) => GARMENT.get(w) ?? "";
+export const measureOf = (w: string) => MEASURE.get(w) ?? "";
